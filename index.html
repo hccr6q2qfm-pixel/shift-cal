@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+  <meta name="author" content="Kim Jong-sang">
+  <meta name="copyright" content="Copyright 2026 Kim Jong-sang. All rights reserved.">
+  <meta name="description" content="SHIFT.CAL - 소방관 교대근무 달력 by 김종상">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="근무달력">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c0e14">
+<title>근무 달력</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0e14;--s1:#13161f;--s2:#1c2030;--s3:#252a3d;
+  --border:#2b3050;--text:#dde2f5;--dim:#6b74a0;--accent:#4d7cfe;
+  --c-duty:#ff6b35;--c-day:#ffd166;--c-night:#a78bfa;
+  --c-off:#4ade80;--c-leave:#38bdf8;--c-trip:#fb7185;
+  --c-edu:#f59e0b;--c-rest:#64748b;
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  background:var(--bg);color:var(--text);
+  font-family:'Noto Sans KR',sans-serif;
+  min-height:100vh;min-height:100dvh;
+  overflow-x:hidden;
+}
+body{
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:calc(env(safe-area-inset-bottom) + 16px);
+}
+
+/* ── Topbar ── */
+.topbar{
+  position:sticky;top:0;z-index:60;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:10px 16px 0;
+}
+.topbar-r1{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.app-title{font-family:'DM Mono',monospace;font-size:14px;letter-spacing:3px;color:var(--accent);}
+.topbar-btns{display:flex;gap:6px;}
+.ibtn{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;color:var(--dim);padding:6px 10px;
+  font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap;
+}
+.ibtn:hover,.ibtn.on{color:var(--accent);border-color:var(--accent);background:rgba(77,124,254,.1);}
+
+/* ── Install banner (PWA) ── */
+.install-banner{
+  display:none;
+  background:linear-gradient(135deg,rgba(77,124,254,.18),rgba(77,124,254,.06));
+  border:1px solid rgba(77,124,254,.35);
+  border-radius:12px;margin:10px 16px 0;
+  padding:10px 14px;font-size:12px;line-height:1.5;color:var(--text);
+  animation:fadeIn .4s ease;
+}
+.install-banner strong{color:var(--accent);}
+.install-banner .close-x{float:right;cursor:pointer;color:var(--dim);font-size:14px;}
+
+/* ── Main tabs ── */
+.main-tabs{display:flex;}
+.mtab{
+  flex:1;text-align:center;padding:8px 0 10px;
+  font-size:12px;font-weight:500;color:var(--dim);
+  border-bottom:2px solid transparent;cursor:pointer;transition:.15s;
+}
+.mtab.on{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* ── Today card ── */
+.today-card{
+  margin:10px 16px 0;
+  background:linear-gradient(135deg,var(--s2),var(--s3));
+  border:1px solid var(--border);border-radius:13px;
+  padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+  animation:fadeIn .4s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px);}}
+.tl .lbl{font-size:10px;color:var(--dim);letter-spacing:1.5px;margin-bottom:3px;}
+.tl .sname{font-size:20px;font-weight:700;}
+.tr{text-align:right;}
+.tr .dstr{font-family:'DM Mono',monospace;font-size:11px;color:var(--dim);}
+.tr .tstr{font-size:12px;font-weight:500;margin-top:3px;}
+
+/* ── Team tabs ── */
+.team-tabs{display:flex;gap:6px;padding:8px 16px 0;overflow-x:auto;scrollbar-width:none;}
+.team-tabs::-webkit-scrollbar{display:none;}
+.ttab{
+  flex-shrink:0;background:var(--s2);border:1px solid var(--border);
+  border-radius:20px;padding:4px 13px;font-size:12px;font-weight:500;
+  cursor:pointer;transition:.15s;white-space:nowrap;
+  display:flex;align-items:center;gap:5px;
+}
+.ttab.on{background:rgba(77,124,254,.15);border-color:var(--accent);color:var(--accent);}
+.tdot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+
+/* ── Month nav ── */
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 0;}
+.nav-btn{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:9px;color:var(--text);width:34px;height:34px;
+  cursor:pointer;font-size:17px;display:flex;align-items:center;justify-content:center;
+  transition:.15s;
+}
+.nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.mlabel{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;letter-spacing:.5px;}
+
+/* ── Calendar ── */
+.cal-wrap{padding:7px 16px 0;}
+.dow-row{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:3px;}
+.dow{text-align:center;font-size:10px;color:var(--dim);font-family:'DM Mono',monospace;padding:3px 0;}
+.dow.sun{color:#ef5350;}.dow.sat{color:#5c7cfe;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+
+.cell{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:9px;min-height:76px;
+  padding:5px 4px 4px;
+  display:flex;flex-direction:column;gap:2px;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .12s,border-color .12s;
+}
+.cell:active{transform:scale(.95);}
+.cell.empty{background:transparent;border-color:transparent;cursor:default;pointer-events:none;}
+.cell.today{border-color:var(--accent) !important;}
+.cell.today::after{
+  content:'';position:absolute;top:3px;right:3px;
+  width:5px;height:5px;border-radius:50%;background:var(--accent);
+}
+.cell.hday{border-color:rgba(239,83,80,.3);}
+.cdate{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;line-height:1;}
+.cdate.sun{color:#ef5350;}.cdate.sat{color:#5c7cfe;}.cdate.hd{color:#ef5350 !important;}
+.cell.today .cdate{color:var(--accent) !important;}
+.hname{font-size:7.5px;color:#ef5350;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cshift{
+  border-radius:4px;font-size:9.5px;font-weight:700;
+  padding:2px 4px;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cshift.ov::before{content:'✎ ';font-size:7px;}
+.cmemo{
+  font-size:7.5px;color:var(--dim);
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;line-height:1.3;
+}
+/* all-teams view */
+.all-rows{display:flex;flex-direction:column;gap:1px;margin-top:1px;}
+.arow{display:flex;align-items:center;gap:2px;font-size:7.5px;line-height:1.4;}
+.adot{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+.aname{color:var(--dim);min-width:16px;}
+.ashift{font-weight:600;}
+.mdot{position:absolute;bottom:3px;right:4px;font-size:8px;}
+
+/* ── Legend ── */
+.legend{display:flex;flex-wrap:wrap;gap:5px;padding:8px 16px 16px;justify-content:center;}
+.leg{display:flex;align-items:center;gap:3px;font-size:10px;color:var(--dim);}
+.lsq{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+
+/* ── Holiday tab ── */
+.hol-tab-content{padding:10px 16px;}
+.hol-desc{font-size:12px;color:var(--dim);margin-bottom:10px;line-height:1.6;}
+.hol-add-row{display:flex;gap:6px;margin-bottom:12px;}
+.hol-add-row input[type="date"]{flex:1;}
+.hol-add-row input[type="text"]{flex:1.4;}
+.hol-add-row .save-btn{flex:0;padding:8px 12px;margin:0;font-size:12px;}
+.hol-list-item{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);border-radius:8px;padding:9px 12px;margin-bottom:4px;font-size:12px;
+}
+.hol-del{cursor:pointer;color:#ef5350;font-size:13px;}
+.hol-year-btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;}
+.hol-yr-btn{
+  flex:1;min-width:120px;
+  background:var(--s2);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-family:'Noto Sans KR',sans-serif;
+  font-size:12px;padding:10px 8px;cursor:pointer;text-align:center;transition:.15s;
+}
+.hol-yr-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── Bottom sheets ── */
+.bd{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.72);z-index:200;
+  align-items:flex-end;justify-content:center;
+}
+.bd.open{display:flex;}
+.sheet{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;
+  width:100%;max-width:520px;
+  padding:16px 18px calc(env(safe-area-inset-bottom) + 36px);
+  animation:up .25s cubic-bezier(.32,1,.48,1);
+  max-height:92vh;overflow-y:auto;
+}
+@keyframes up{from{transform:translateY(100%);opacity:0;}}
+.handle{width:34px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 14px;}
+.sh-lbl{font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:3px;font-family:'DM Mono',monospace;}
+.sh-date{font-size:19px;font-weight:700;margin-bottom:12px;}
+.ots-lbl{font-size:10px;color:var(--dim);letter-spacing:.5px;margin-bottom:5px;}
+.ots-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);border-radius:8px;padding:8px 12px;margin-bottom:3px;
+  font-size:13px;
+}
+.sp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px;}
+.sp-btn{
+  background:var(--s2);border:1.5px solid var(--border);
+  border-radius:10px;padding:8px 3px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;transition:.13s;position:relative;
+}
+.sp-btn.sel{border-width:2px;}
+.sp-ic{font-size:15px;}.sp-nm{font-size:10px;font-weight:600;}
+.orig-b{
+  position:absolute;top:2px;right:2px;
+  font-size:6px;background:var(--border);border-radius:2px;padding:1px 2px;color:var(--dim);
+}
+.memo-lbl{font-size:12px;color:var(--dim);margin-bottom:5px;}
+textarea{
+  width:100%;background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);
+  font-family:'Noto Sans KR',sans-serif;font-size:13px;
+  padding:9px 11px;resize:none;outline:none;height:74px;transition:.15s;
+}
+textarea:focus{border-color:var(--accent);}
+.save-btn{
+  width:100%;background:var(--accent);border:none;
+  border-radius:12px;color:#fff;font-family:'Noto Sans KR',sans-serif;
+  font-size:14px;font-weight:700;padding:13px;cursor:pointer;margin-top:12px;transition:.13s;
+}
+.save-btn:active{transform:scale(.98);}
+.reset-link{text-align:center;font-size:11px;color:var(--dim);margin-top:9px;cursor:pointer;text-decoration:underline;}
+
+/* ── Settings ── */
+.s-sec{margin-bottom:18px;}
+.s-sec-t{font-size:10px;color:var(--dim);letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:7px;}
+.s-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:9px 12px;margin-bottom:5px;font-size:13px;
+}
+select,input[type="date"]{
+  background:var(--s3);border:1px solid var(--border);
+  border-radius:7px;color:var(--text);
+  font-family:'Noto Sans KR',sans-serif;font-size:12px;
+  padding:5px 7px;outline:none;max-width:160px;
+}
+select:focus,input:focus{border-color:var(--accent);}
+input[type="color"]{
+  width:32px;height:26px;border:1px solid var(--border);border-radius:6px;
+  background:var(--s3);padding:2px;cursor:pointer;outline:none;
+}
+.mtp{display:flex;gap:6px;flex-wrap:wrap;}
+.mtp-btn{
+  background:var(--s3);border:1px solid var(--border);
+  border-radius:20px;padding:5px 13px;font-size:12px;cursor:pointer;transition:.15s;
+}
+.mtp-btn.on{background:rgba(77,124,254,.2);border-color:var(--accent);color:var(--accent);}
+.tni-row{
+  display:flex;align-items:center;gap:8px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:7px 12px;margin-bottom:5px;
+}
+.tni-lbl{font-size:11px;color:var(--dim);width:30px;}
+input[type="text"]{
+  background:var(--s3);border:1px solid var(--border);
+  border-radius:7px;color:var(--text);
+  font-family:'Noto Sans KR',sans-serif;font-size:13px;
+  padding:5px 8px;outline:none;flex:1;
+}
+input[type="text"]:focus{border-color:var(--accent);}
+.bg-sw{display:flex;gap:7px;flex-wrap:wrap;padding:3px 0;}
+.bsw{
+  width:30px;height:30px;border-radius:7px;cursor:pointer;
+  border:2px solid transparent;transition:.15s;
+}
+.bsw.on{border-color:var(--text) !important;}
+.sc-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:8px 12px;margin-bottom:5px;
+}
+.sc-l{display:flex;align-items:center;gap:7px;font-size:12px;}
+
+/* ── Other-team display bar ── */
+.other-team-bar{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 16px 0;flex-wrap:wrap;
+}
+.otb-label{font-size:10px;color:var(--dim);letter-spacing:.5px;white-space:nowrap;}
+.otb-chip{
+  display:flex;align-items:center;gap:4px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:16px;padding:4px 10px;
+  font-size:11px;font-weight:500;cursor:pointer;
+  transition:.15s;white-space:nowrap;user-select:none;
+}
+.otb-chip.on{border-color:var(--accent);background:rgba(77,124,254,.14);color:var(--accent);}
+.otb-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+/* mini other-team rows inside cell */
+.cell-others-mini{display:flex;flex-direction:column;gap:1px;margin-top:2px;}
+.com-row{display:flex;align-items:center;gap:2px;font-size:7.5px;line-height:1.4;}
+.com-dot{width:4px;height:4px;border-radius:50%;flex-shrink:0;}
+.com-name{color:var(--dim);min-width:16px;}
+.com-shift{font-weight:600;}
+
+/* ── Nurse cell mini row ── */
+.nurse-mini{display:flex;flex-direction:column;gap:1px;margin-top:2px;border-top:1px solid var(--border);padding-top:2px;}
+.nurse-row-mini{display:flex;align-items:center;gap:3px;font-size:7.5px;line-height:1.4;}
+.ndot{width:5px;height:5px;border-radius:50%;flex-shrink:0;background:#e879a0;}
+.nshift{font-weight:700;}
+/* nurse day-sheet picker */
+.nsp-btn{
+  background:var(--s2);border:1.5px solid var(--border);
+  border-radius:10px;padding:8px 3px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;transition:.13s;
+}
+.nsp-btn.sel{border-width:2px;}
+.nsp-ic{font-size:15px;}.nsp-nm{font-size:10px;font-weight:600;}
+/* nurse calendar cell */
+.nurse-cell-rows{display:flex;flex-direction:column;gap:1px;margin-top:2px;}
+.nurse-cell-row{display:flex;align-items:center;gap:2px;font-size:8px;line-height:1.4;}
+.nurse-cell-tag{border-radius:3px;padding:1px 4px;font-size:8.5px;font-weight:700;width:100%;text-align:center;}
+
+@media(max-width:380px){
+  .cell{min-height:65px;padding:4px 3px 3px;}
+  .cshift{font-size:8.5px;}
+}
+</style>
+</head>
+<body>
+
+<!-- iOS PWA install banner -->
+<div class="install-banner" id="installBanner">
+  <span class="close-x" onclick="this.parentElement.style.display='none'">✕</span>
+  📱 <strong>홈 화면에 추가하면 위젯처럼 사용 가능!</strong><br>
+  Safari 하단 <strong>공유 버튼(□↑)</strong> → <strong>"홈 화면에 추가"</strong> 탭하세요.
+</div>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="topbar-r1">
+    <div class="app-title">SHIFT.CAL</div>
+    <div class="topbar-btns">
+      <button class="ibtn" onclick="exportShareCode()" title="공유 코드 내보내기">📤 공유</button>
+      <button class="ibtn" onclick="importShareCode()" title="공유 코드 가져오기">📥 가져오기</button>
+      <button class="ibtn" onclick="openSettings()">⚙ 설정</button>
+    </div>
+  </div>
+  <!-- 동기화 상태 배지 -->
+  <div id="syncBadge" style="font-size:10px;color:#4ade80;text-align:center;padding:3px 0;opacity:0;transition:opacity .5s;font-family:'DM Mono',monospace;letter-spacing:.5px;"></div>
+  </div>
+  <div class="main-tabs">
+    <div class="mtab on" id="t-my"    onclick="switchTab('my')">내 근무</div>
+    <div class="mtab"    id="t-all"   onclick="switchTab('all')">전체 팀</div>
+    <div class="mtab"    id="t-nurse" onclick="switchTab('nurse')">💉 간호사</div>
+    <div class="mtab"    id="t-pay"   onclick="switchTab('pay')">💰 수당</div>
+    <div class="mtab"    id="t-hol"   onclick="switchTab('hol')">공휴일</div>
+  </div>
+</div>
+
+<!-- Today card -->
+<div class="today-card">
+  <div class="tl">
+    <div class="lbl">TODAY</div>
+    <div class="sname" id="todayName">-</div>
+  </div>
+  <div class="tr">
+    <div class="dstr" id="todayDstr"></div>
+    <div class="tstr" id="todayTstr"></div>
+  </div>
+</div>
+
+<!-- MY VIEW -->
+<div id="vMy">
+  <div class="team-tabs" id="teamTabs"></div>
+  <!-- 💰 초과근무 빠른 입력 카드 -->
+  <div id="myPayCard" style="margin:8px 16px 0;background:linear-gradient(135deg,rgba(77,124,254,.12),rgba(77,124,254,.04));border:1px solid rgba(77,124,254,.3);border-radius:12px;padding:10px 14px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <span style="font-size:11px;color:#4d7cfe;font-family:'DM Mono',monospace;letter-spacing:.5px;">💰 이번 달 예상 수당</span>
+      <span id="myPayBadge" style="font-size:14px;font-weight:700;color:#4d7cfe;">-</span>
+    </div>
+    <!-- 계급 선택 -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+      <span style="font-size:11px;color:var(--dim);white-space:nowrap;">계급</span>
+      <select id="myRankSelect" onchange="updateRank(this.value)" style="flex:1;font-size:12px;padding:4px 6px;background:var(--s3);border:1px solid var(--border);border-radius:8px;color:var(--text);">
+        <option value="소방령">소방령</option>
+        <option value="소방경">소방경</option>
+        <option value="소방위">소방위</option>
+        <option value="소방장">소방장</option>
+        <option value="소방교">소방교</option>
+        <option value="소방사">소방사</option>
+      </select>
+      <span id="myPayDetail" style="font-size:10px;color:var(--dim);white-space:nowrap;"></span>
+    </div>
+    <!-- 추가시간 -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <span style="font-size:11px;color:var(--dim);white-space:nowrap;">추가시간</span>
+      <input type="number" id="myAddHoursInput" min="0" step="0.5" placeholder="0" style="flex:1;text-align:center;font-size:13px;"
+        oninput="updateGlobalAddHours(this.value)">
+      <span style="font-size:11px;color:var(--dim);">h</span>
+    </div>
+    <!-- 공동근무 자동설정 -->
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:11px;color:var(--dim);">공동근무</span>
+      <div style="display:flex;gap:5px;">
+        <button onclick="resetJointForMonth()" style="font-size:11px;padding:3px 8px;border-radius:7px;background:rgba(77,124,254,.15);border:1px solid rgba(77,124,254,.4);color:#4d7cfe;cursor:pointer;font-weight:600;">🤝 자동ON</button>
+        <button onclick="clearJointForMonth()" style="font-size:11px;padding:3px 8px;border-radius:7px;background:rgba(239,83,80,.1);border:1px solid rgba(239,83,80,.3);color:#ef5350;cursor:pointer;font-weight:600;">✕ 전체OFF</button>
+      </div>
+    </div>
+  </div>
+  <!-- Other-team display selector -->
+  <div class="other-team-bar" id="otherTeamBar"></div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="chMonth(-1)">‹</button>
+    <div class="mlabel" id="mlMy"></div>
+    <button class="nav-btn" onclick="chMonth(1)">›</button>
+  </div>
+  <div class="cal-wrap">
+    <div class="dow-row">
+      <div class="dow sun">일</div><div class="dow">월</div><div class="dow">화</div>
+      <div class="dow">수</div><div class="dow">목</div><div class="dow">금</div>
+      <div class="dow sat">토</div>
+    </div>
+    <div class="cal-grid" id="gMy"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<!-- ALL TEAMS VIEW -->
+<div id="vAll" style="display:none">
+  <div class="month-nav">
+    <button class="nav-btn" onclick="chMonth(-1)">‹</button>
+    <div class="mlabel" id="mlAll"></div>
+    <button class="nav-btn" onclick="chMonth(1)">›</button>
+  </div>
+  <div class="cal-wrap">
+    <div class="dow-row">
+      <div class="dow sun">일</div><div class="dow">월</div><div class="dow">화</div>
+      <div class="dow">수</div><div class="dow">목</div><div class="dow">금</div>
+      <div class="dow sat">토</div>
+    </div>
+    <div class="cal-grid" id="gAll"></div>
+  </div>
+</div>
+
+<!-- NURSE VIEW -->
+<div id="vNurse" style="display:none">
+  <div style="padding:10px 16px 0">
+    <!-- Profile card -->
+    <div style="background:linear-gradient(135deg,rgba(232,121,160,.18),rgba(232,121,160,.06));border:1px solid rgba(232,121,160,.3);border-radius:13px;padding:14px 16px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        <div style="width:38px;height:38px;border-radius:50%;background:rgba(232,121,160,.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">💉</div>
+        <div>
+          <div id="nurseDisplayName" style="font-size:16px;font-weight:700;color:#e879a0;">이름 미설정</div>
+          <div style="font-size:11px;color:var(--dim);">D→E→N→Off 4일 자동계산 + 날짜별 수동 변경 가능</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;margin-bottom:7px;">
+        <input type="text" id="nurseNameInp" placeholder="간호사 이름 입력" style="flex:1;">
+        <button class="save-btn" style="flex:0;padding:8px 14px;margin:0;font-size:12px;" onclick="saveNurseName()">저장</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;color:var(--dim);white-space:nowrap;">D근무 기준일:</span>
+        <input type="date" id="nurseBaseDateInp" style="flex:1;max-width:none;" onchange="saveNurseBaseDate()">
+      </div>
+    </div>
+    <!-- Show-in-my-cal toggle -->
+    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:9px 14px;margin-bottom:10px;">
+      <span style="font-size:13px;">내 근무 달력에 같이 표시</span>
+      <div id="nurseToggleBtn" onclick="toggleNurseOnMyCal()" style="width:42px;height:24px;border-radius:12px;cursor:pointer;transition:.2s;position:relative;background:#374151;">
+        <div id="nurseToggleThumb" style="position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;"></div>
+      </div>
+    </div>
+    <!-- Legend -->
+    <div id="nrsLegend" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;"></div>
+    <!-- 간호사 초기화 버튼 -->
+    <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:8px;">🗑 간호사 연동 관리</div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="clearNurseSchedule()" style="flex:1;background:rgba(239,83,80,.12);border:1px solid rgba(239,83,80,.4);border-radius:10px;color:#ef5350;font-family:'Noto Sans KR',sans-serif;font-size:12px;padding:10px;cursor:pointer;">
+          📅 근무 데이터만 초기화
+        </button>
+        <button onclick="resetNurseAll()" style="flex:1;background:rgba(239,83,80,.2);border:1px solid #ef5350;border-radius:10px;color:#ef5350;font-family:'Noto Sans KR',sans-serif;font-size:12px;padding:10px;cursor:pointer;font-weight:700;">
+          🗑 간호사 완전 삭제
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="chMonth(-1)">‹</button>
+    <div class="mlabel" id="mlNurse"></div>
+    <button class="nav-btn" onclick="chMonth(1)">›</button>
+  </div>
+  <div class="cal-wrap">
+    <div class="dow-row">
+      <div class="dow sun">일</div><div class="dow">월</div><div class="dow">화</div>
+      <div class="dow">수</div><div class="dow">목</div><div class="dow">금</div>
+      <div class="dow sat">토</div>
+    </div>
+    <div class="cal-grid" id="gNurse"></div>
+  </div>
+</div>
+
+<!-- PAY VIEW -->
+<div id="vPay" style="display:none">
+  <div style="padding:12px 16px 0;">
+
+    <!-- 계급 + 설정 -->
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:13px;padding:14px 16px;margin-bottom:12px;">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:10px;">⚙ 기본 설정</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-size:13px;">계급</span>
+        <select id="rankSelect" onchange="updateRank(this.value)" style="max-width:140px;">
+          <option value="소방령">소방령 (16,960원)</option>
+          <option value="소방경">소방경 (15,082원)</option>
+          <option value="소방위">소방위 (13,779원)</option>
+          <option value="소방장">소방장 (12,934원)</option>
+          <option value="소방교">소방교 (12,584원)</option>
+          <option value="소방사">소방사 (11,175원)</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <div>
+          <span style="font-size:13px;">복무조례 시간</span>
+          <div id="govHoursAuto" style="font-size:10px;color:#4ade80;">자동계산 중</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" id="govHoursInput" min="0" max="300" step="1" style="width:60px;text-align:center;"
+            onchange="updateGovHoursOverride(this.value)">
+          <span style="font-size:12px;color:var(--dim);">h</span>
+          <button onclick="resetGovHours()" style="font-size:10px;padding:3px 7px;border-radius:6px;background:var(--s3);border:1px solid var(--border);color:var(--dim);cursor:pointer;">자동</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <span style="font-size:13px;">추가시간</span>
+          <div style="font-size:10px;color:var(--dim);">비번활동·훈련·출장 등</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" id="globalAddHoursInput" min="0" step="0.5" value="0" style="width:70px;text-align:center;"
+            onchange="updateGlobalAddHours(this.value)">
+          <span style="font-size:12px;color:var(--dim);">시간</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+        <div>
+          <span style="font-size:13px;">비현업근무일수</span>
+          <div style="font-size:10px;color:var(--dim);">교육·출장 등 비현업 일수</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="number" id="nonWorkDaysInput" min="0" max="31" step="1" value="0" style="width:70px;text-align:center;"
+            onchange="updateNonWorkDays(this.value)">
+          <span style="font-size:12px;color:var(--dim);">일</span>
+        </div>
+      </div>
+      <!-- 공동근무 자동설정 -->
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div>
+            <span style="font-size:13px;">공동근무 설정</span>
+            <div style="font-size:10px;color:var(--dim);">당직/주간/야간 날짜 기준 자동 처리</div>
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button onclick="resetJointForMonth()" style="font-size:11px;padding:4px 10px;border-radius:8px;background:rgba(77,124,254,.15);border:1px solid rgba(77,124,254,.4);color:#4d7cfe;cursor:pointer;font-weight:600;">🤝 자동ON</button>
+            <button onclick="clearJointForMonth()" style="font-size:11px;padding:4px 10px;border-radius:8px;background:rgba(239,83,80,.1);border:1px solid rgba(239,83,80,.3);color:#ef5350;cursor:pointer;font-weight:600;">✕ 전체OFF</button>
+          </div>
+        </div>
+        <!-- 수당 즉각반영 버튼 -->
+        <button onclick="applyPayNow()" style="width:100%;padding:8px;border-radius:9px;background:linear-gradient(135deg,rgba(77,124,254,.3),rgba(77,124,254,.15));border:1px solid rgba(77,124,254,.5);color:#4d7cfe;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.5px;">💰 수당 즉시 반영</button>
+      </div>
+    </div>
+
+    <!-- 이번 달 수당 합계 카드 -->
+    <div style="background:linear-gradient(135deg,rgba(77,124,254,.2),rgba(77,124,254,.06));border:1px solid rgba(77,124,254,.4);border-radius:13px;padding:16px;margin-bottom:12px;">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1.5px;margin-bottom:6px;">이번 달 예상 초과근무수당</div>
+      <div id="totalPayDisplay" style="font-size:28px;font-weight:700;color:#fff;margin-bottom:4px;">0원</div>
+      <div id="totalTimeDetail" style="font-size:11px;color:var(--dim);">인정 시간: 0시간 (0분 절삭됨)</div>
+      <div id="unitPriceInfo" style="font-size:11px;color:var(--dim);margin-top:2px;"></div>
+    </div>
+
+    <!-- 시간 합계 상세 -->
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:13px;padding:14px 16px;margin-bottom:12px;">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:10px;">📊 시간 상세</div>
+      <div id="payBreakdown" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+
+    <!-- 날짜별 추가근무 입력 -->
+    <div style="background:var(--s2);border:1px solid var(--border);border-radius:13px;padding:14px 16px;margin-bottom:12px;">
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:10px;">➕ 날짜별 추가 근무 등록</div>
+      <div style="font-size:11px;color:var(--dim);margin-bottom:10px;">달력에서 날짜를 탭하면 추가근무를 입력할 수 있습니다.</div>
+      <div id="payDayList" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
+    </div>
+
+    <!-- 월 선택 + 달력 -->
+    <div class="month-nav" style="margin-bottom:4px;">
+      <button class="nav-btn" onclick="chMonth(-1)">‹</button>
+      <div class="mlabel" id="mlPay"></div>
+      <button class="nav-btn" onclick="chMonth(1)">›</button>
+    </div>
+    <div style="font-size:11px;color:var(--dim);text-align:center;margin-bottom:6px;">날짜 탭 → 공동근무 등록</div>
+  </div>
+
+  <!-- 수당 전용 달력 -->
+  <div class="cal-wrap">
+    <div class="dow-row">
+      <div class="dow sun">일</div><div class="dow">월</div><div class="dow">화</div>
+      <div class="dow">수</div><div class="dow">목</div><div class="dow">금</div>
+      <div class="dow sat">토</div>
+    </div>
+    <div class="cal-grid" id="gPay"></div>
+  </div>
+  <div style="padding:6px 16px 0;">
+    <div id="payDayList" style="display:flex;flex-direction:column;gap:5px;margin-top:8px;max-height:160px;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- HOLIDAY VIEW -->
+<div id="vHol" style="display:none">
+  <div class="hol-tab-content">
+    <div class="hol-desc">공휴일을 직접 추가하거나 연도별로 자동 불러올 수 있습니다.</div>
+    <div class="hol-add-row">
+      <input type="date" id="hlDate">
+      <input type="text" id="hlName" placeholder="공휴일 이름">
+      <button class="save-btn" onclick="addHoliday()">추가</button>
+    </div>
+    <div id="holList"></div>
+    <div style="font-size:10px;color:var(--dim);letter-spacing:1px;font-family:'DM Mono',monospace;margin:12px 0 6px;">공휴일 자동 불러오기</div>
+    <div class="hol-year-btns">
+      <button class="hol-yr-btn" onclick="loadHolidays(2024)">🇰🇷 2024년 공휴일</button>
+      <button class="hol-yr-btn" onclick="loadHolidays(2025)">🇰🇷 2025년 공휴일</button>
+      <button class="hol-yr-btn" onclick="loadHolidays(2026)">🇰🇷 2026년 공휴일</button>
+      <button class="hol-yr-btn" onclick="loadHolidays(2027)">🇰🇷 2027년 공휴일</button>
+    </div>
+  </div>
+</div>
+
+<!-- Day sheet -->
+<div class="bd" id="dayBd" onclick="closeDayBd(event)">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="sh-lbl">근무 상세</div>
+    <div class="sh-date" id="shDate"></div>
+    <!-- 소방팀 섹션 -->
+    <div id="fireSheetSection">
+      <div class="ots-lbl">전체 팀 근무</div>
+      <div id="otsRows" style="margin-bottom:12px;"></div>
+      <div class="sh-lbl" id="shMyLbl">내 근무 변경</div>
+      <!-- 근무 선택 그룹 -->
+      <div id="spGroups" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        <!-- JS로 렌더링 -->
+      </div>
+      <!-- 공동근무 토글 (내 근무 탭) -->
+      <div id="jointInSheet" style="display:none;background:var(--s2);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <span style="font-size:13px;">🤝 공동근무</span>
+            <div id="jointSheetDesc" style="font-size:10px;color:var(--dim);">휴일 당번/주간은 자동 포함</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="jointSheetBadge" style="font-size:10px;color:#4ade80;"></span>
+            <div id="jointSheetToggle" onclick="toggleJointInSheet()" style="width:42px;height:24px;border-radius:12px;cursor:pointer;transition:.2s;position:relative;background:#374151;">
+              <div id="jointSheetThumb" style="position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 날짜별 추가시간 -->
+      <div style="background:var(--s2);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div style="font-size:12px;color:var(--dim);margin-bottom:6px;">추가시간 (비번활동·훈련 등)</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="number" id="offDutyMin" min="0" step="0.5" placeholder="0" style="flex:1;text-align:center;" oninput="updateOffDuty(this.value)">
+          <span style="font-size:12px;color:var(--dim);">시간</span>
+        </div>
+      </div>
+      <div class="memo-lbl">📝 메모</div>
+      <textarea id="memoArea" placeholder="메모를 입력하세요…"></textarea>
+      <button class="save-btn" onclick="saveDay()">저장하기</button>
+      <div class="reset-link" onclick="resetDay()">원래 근무로 되돌리기</div>
+    </div>
+    <!-- 수당 추가근무 섹션 (수당 탭에서만 표시) -->
+    <div id="paySheetSec" style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px;display:none;">
+      <div style="font-size:10px;color:#4d7cfe;letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:10px;">💰 추가근무 등록</div>
+      <div id="paySheetNotice" style="font-size:11px;color:#ffd166;background:rgba(255,209,102,.1);border-radius:8px;padding:7px 10px;margin-bottom:8px;display:none;"></div>
+    </div>
+    <div id="nurseSheetSec" style="margin-top:14px;border-top:1px solid var(--border);padding-top:14px;display:none;">
+      <div style="font-size:10px;color:#e879a0;letter-spacing:1px;font-family:'DM Mono',monospace;margin-bottom:8px;">💉 간호사 근무 — <span id="nurseSheetName"></span></div>
+      <div id="nurseSpGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings sheet -->
+<div class="bd" id="setsBd" onclick="closeSetsBackdrop(event)">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:16px;">⚙ 설정</div>
+    <div class="s-sec">
+      <div class="s-sec-t">내 팀</div>
+      <div class="mtp" id="myTeamPicker"></div>
+    </div>
+    <div class="s-sec">
+      <div class="s-sec-t">팀 이름</div>
+      <div id="teamNameInputs"></div>
+    </div>
+    <div class="s-sec">
+      <div class="s-sec-t">근무 패턴</div>
+      <div class="s-row"><label>패턴</label>
+        <select id="patSel">
+          <option value="당비비휴">당·비·비·휴 (소방 4교대)</option>
+          <option value="당비휴">당·비·휴 (3교대)</option>
+          <option value="당당비비">당·당·비·비</option>
+          <option value="주주야야비비">주·주·야·야·비·비</option>
+        </select>
+      </div>
+      <div class="s-row"><label>기준일 (1팀 당직일)</label>
+        <input type="date" id="baseDate">
+      </div>
+    </div>
+    <div class="s-sec">
+      <div class="s-sec-t">배경 색상</div>
+      <div class="bg-sw" id="bgSwatches"></div>
+      <div class="s-row" style="margin-top:7px;"><label>직접 선택</label>
+        <input type="color" id="bgColor" oninput="applyBg(this.value)">
+      </div>
+    </div>
+    <div class="s-sec">
+      <div class="s-sec-t">근무 색상</div>
+      <div id="scGrid"></div>
+    </div>
+    <div style="margin-top:25px;padding-top:15px;border-top:1px solid var(--border);text-align:center;">
+      <div style="font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;letter-spacing:1px;">
+        © 2026 KIM JONG SANG. All Rights Reserved.
+      </div>
+      <div style="font-size:10px;color:var(--dim);margin-top:4px;opacity:.7;">
+        Designed &amp; Developed by 소방장 김종상
+      </div>
+    </div>
+    <button class="save-btn" onclick="closeSettings()">저장 &amp; 닫기</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// 0. UTILITIES & STATE
+// ═══════════════════════════════════
+const pad=n=>String(n).padStart(2,'0');
+const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const WD=['일','월','화','수','목','금','토'];
+const N=3; // number of teams
+const DORD=[0,1,2]; // display order: 1팀,2팀,3팀
+
+function fmtDate(d){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
+function dkey(y,m,d){return `${y}-${pad(m+1)}-${pad(d)}`;}
+function okey(y,m,d,t){return `${dkey(y,m,d)}_${t}`;}
+
+const KR_HOLIDAYS={
+  '2024-01-01':'신정','2024-02-09':'설날 연휴','2024-02-10':'설날',
+  '2024-02-11':'설날 연휴','2024-02-12':'설날 대체공휴일','2024-03-01':'삼일절',
+  '2024-04-10':'국회의원 선거일','2024-05-05':'어린이날','2024-05-06':'어린이날 대체공휴일',
+  '2024-05-15':'부처님 오신 날','2024-06-06':'현충일','2024-08-15':'광복절',
+  '2024-09-16':'추석 연휴','2024-09-17':'추석','2024-09-18':'추석 연휴',
+  '2024-10-03':'개천절','2024-10-09':'한글날','2024-12-25':'크리스마스',
+  '2025-01-01':'신정','2025-01-27':'설날 연휴(임시)','2025-01-28':'설날',
+  '2025-01-29':'설날 연휴','2025-01-30':'설날 연휴','2025-03-01':'삼일절',
+  '2025-03-03':'삼일절 대체공휴일','2025-05-05':'어린이날',
+  '2025-05-06':'부처님오신날 대체공휴일','2025-05-15':'부처님 오신 날',
+  '2025-06-06':'현충일','2025-08-15':'광복절','2025-10-03':'개천절',
+  '2025-10-05':'추석 연휴','2025-10-06':'추석','2025-10-07':'추석 연휴',
+  '2025-10-08':'추석 대체공휴일','2025-10-09':'한글날','2025-12-25':'크리스마스',
+  '2026-01-01':'신정','2026-02-15':'설날 연휴','2026-02-16':'설날 연휴',
+  '2026-02-17':'설날','2026-02-18':'설날 연휴','2026-03-01':'삼일절',
+  '2026-03-02':'삼일절 대체공휴일','2026-05-05':'어린이날',
+  '2026-05-24':'부처님 오신 날','2026-05-25':'부처님오신날 대체공휴일',
+  '2026-06-03':'지방선거(임시공휴일)','2026-06-06':'현충일',
+  '2026-08-15':'광복절','2026-08-17':'광복절 대체공휴일',
+  '2026-09-24':'추석 연휴','2026-09-25':'추석','2026-09-26':'추석 연휴','2026-09-27':'추석 연휴',
+  '2026-10-03':'개천절','2026-10-05':'개천절 대체공휴일','2026-10-09':'한글날','2026-12-25':'크리스마스',
+  '2027-01-01':'신정','2027-02-06':'설날 연휴','2027-02-07':'설날',
+  '2027-02-08':'설날 연휴','2027-02-09':'설날 연휴','2027-03-01':'삼일절',
+  '2027-05-05':'어린이날','2027-05-13':'부처님 오신 날',
+  '2027-06-06':'현충일','2027-08-15':'광복절',
+  '2027-08-16':'광복절 대체공휴일','2027-09-14':'추석 연휴','2027-09-15':'추석',
+  '2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'개천절 대체공휴일',
+  '2027-10-09':'한글날','2027-10-11':'한글날 대체공휴일','2027-12-25':'크리스마스',
+};
+
+// 공동근무 디폴트: duty/night/day이면 날짜 무관 ON
+function isJointDefault(shiftId){ return shiftId==='duty'||shiftId==='night'||shiftId==='day'; }
+function getJointOn(shiftId, jointOverride){
+  if(jointOverride===true)  return true;
+  if(jointOverride===false) return false;
+  return isJointDefault(shiftId);
+}
+function loadST(){
+  try{const r=localStorage.getItem('sc_v6');if(r)return JSON.parse(r);}catch(e){}
+  return {
+    myTeam:0, teamNames:['1팀','2팀','3팀'],
+    pattern:'당비휴', baseDate:'',
+    overrides:{}, memos:{}, bgColor:'#0c0e14',
+    shiftColors:{}, holidays:{}, widget:false,
+    showTeams:[], showNurseOnMy:true,
+    nurseName:'', nurseSchedule:{},
+  };
+}
+function saveST(){
+  try{localStorage.setItem('sc_v6',JSON.stringify(ST));}catch(e){}
+  // 공유 데이터 (메모, 근무변경, 간호사)만 클라우드에 저장
+  saveShared();
+}
+
+// ── 공유 저장소 (Claude 미리보기: window.storage / 기타: 내보내기·가져오기) ──
+const SHARE_KEY='shiftcal_shared_v1';
+
+function getSharedData(){
+  return {
+    overrides: ST.overrides||{},
+    memos:     ST.memos||{},
+    nurseSchedule: ST.nurseSchedule||{},
+    teamNames: ST.teamNames,
+    nurseName: ST.nurseName||'',
+    nurseBaseDate: ST.nurseBaseDate||'',
+    lastUpdate: Date.now(),
+    updatedBy: ST.nurseName || (ST.teamNames && ST.teamNames[ST.myTeam]) || '사용자',
+  };
+}
+async function saveShared(){
+  // Claude 미리보기 환경
+  if(window.storage){
+    try{
+      await window.storage.set(SHARE_KEY, JSON.stringify(getSharedData()), true);
+      showSyncBadge('☁️ 저장됨');
+    }catch(e){}
+  }
+}
+async function loadShared(){
+  if(!window.storage) return;
+  try{
+    const r=await window.storage.get(SHARE_KEY, true);
+    if(!r||!r.value) return;
+    applySharedData(JSON.parse(r.value));
+  }catch(e){}
+}
+function applySharedData(shared){
+  if(!shared) return;
+  ST.overrides     = shared.overrides     || ST.overrides;
+  ST.memos         = shared.memos         || ST.memos;
+  ST.nurseSchedule = shared.nurseSchedule || ST.nurseSchedule;
+  ST.teamNames     = shared.teamNames     || ST.teamNames;
+  ST.nurseName     = shared.nurseName     || ST.nurseName;
+  ST.nurseBaseDate = shared.nurseBaseDate || ST.nurseBaseDate;
+  try{localStorage.setItem('sc_v6',JSON.stringify(ST));}catch(e){}
+  renderAll();
+  if(shared.lastUpdate){
+    const d=new Date(shared.lastUpdate);
+    const str=`${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    showSyncBadge(`✅ ${shared.updatedBy||'?'} ${str}`);
+  }
+}
+// 데이터 내보내기 (공유코드 복사)
+function exportShareCode(){
+  const code=btoa(unescape(encodeURIComponent(JSON.stringify(getSharedData()))));
+  // 클립보드 복사 시도
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(code).then(()=>showSyncBadge('📋 코드 복사됨! 상대방에게 보내세요'));
+  } else {
+    prompt('아래 코드를 복사해서 상대방에게 보내세요:', code);
+  }
+}
+// 데이터 가져오기 (공유코드 붙여넣기)
+function importShareCode(){
+  const code=prompt('상대방이 보낸 공유 코드를 붙여넣으세요:');
+  if(!code) return;
+  try{
+    const shared=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+    applySharedData(shared);
+    saveST();
+    showSyncBadge('✅ 데이터 불러오기 완료!');
+  }catch(e){ showSyncBadge('❌ 코드가 올바르지 않습니다'); }
+}
+let _syncBadgeTimer=null;
+function showSyncBadge(msg){
+  const badge=document.getElementById('syncBadge');
+  if(!badge) return;
+  badge.textContent=msg; badge.style.opacity='1';
+  clearTimeout(_syncBadgeTimer);
+  _syncBadgeTimer=setTimeout(()=>{badge.style.opacity='0';},4000);
+}
+setInterval(loadShared, 30000);
+
+
+let ST=loadST();
+let cY=new Date().getFullYear(), cM=new Date().getMonth();
+let activeDay=null, selId=null, curTab='my', isWgt=false;
+
+const BG_PRE=[
+  {l:'다크',c:'#0c0e14'},{l:'딥블랙',c:'#070d1a'},{l:'차콜',c:'#1a1a1a'},
+  {l:'포레스트',c:'#0d1a0e'},{l:'퍼플',c:'#0e0d1a'},{l:'라이트',c:'#f0f2f8'},{l:'크림',c:'#faf8f2'},
+];
+
+// ═══════════════════════════════════
+// 1. SHIFT DEFS
+// ═══════════════════════════════════
+const SD=[
+  // ── 기본 근무 ──
+  {id:'duty',    name:'당직',    icon:'🚒',css:'--c-duty',  def:'#ff6b35', exCode:'당',     O:24, K:0,L:0,Z:0, gj:true},
+  {id:'day',     name:'주간',    icon:'☀️',css:'--c-day',   def:'#ffd166', exCode:'주',     O:9,  K:0,L:0,Z:0, gj:true},
+  {id:'night',   name:'야간',    icon:'🌙',css:'--c-night', def:'#a78bfa', exCode:'야',     O:15, K:0,L:0,Z:0, gj:false},
+  {id:'off',     name:'비번',    icon:'💤',css:'--c-off',   def:'#4ade80', exCode:'비번',   O:0,  K:0,L:0,Z:0, gj:false},
+  {id:'rest',    name:'휴무',    icon:'🏠',css:'--c-rest',  def:'#64748b', exCode:'휴무',   O:0,  K:0,L:0,Z:0, gj:false},
+  // ── 연가/휴가계열 ──
+  {id:'주연',    name:'주간연가', icon:'🌴',css:'--c-leave', def:'#38bdf8', exCode:'주연',   O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'야연',    name:'야간연가', icon:'🌙',css:'--c-night', def:'#7dd3fc', exCode:'야연',   O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당연1',   name:'당연가1', icon:'🚒',css:'--c-duty',  def:'#fca5a5', exCode:'당연1',  O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당연2',   name:'당연가2', icon:'🚒',css:'--c-duty',  def:'#fca5a5', exCode:'당연2',  O:0,  K:2,L:0,Z:0, gj:false},
+  // ── 특별휴가 ──
+  {id:'주특',    name:'주간특휴', icon:'⭐',css:'--c-leave', def:'#a7f3d0', exCode:'주특',   O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'야특',    name:'야간특휴', icon:'⭐',css:'--c-night', def:'#a7f3d0', exCode:'야특',   O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당특1',   name:'당번특휴1',icon:'🚒',css:'--c-duty',  def:'#a7f3d0', exCode:'당특1',  O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당특2',   name:'당번특휴2',icon:'🚒',css:'--c-duty',  def:'#a7f3d0', exCode:'당특2',  O:0,  K:2,L:0,Z:0, gj:false},
+  // ── 병가 ──
+  {id:'주병',    name:'주간병가', icon:'🏥',css:'--c-leave', def:'#fde68a', exCode:'주병',   O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당병1',   name:'당번병가1',icon:'🏥',css:'--c-duty',  def:'#fde68a', exCode:'당병1',  O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당병2',   name:'당번병가2',icon:'🏥',css:'--c-duty',  def:'#fde68a', exCode:'당병2',  O:0,  K:2,L:0,Z:0, gj:false},
+  // ── 공가 ──
+  {id:'주공',    name:'주간공가', icon:'📋',css:'--c-leave', def:'#e9d5ff', exCode:'주공',   O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당공1',   name:'당번공가1',icon:'📋',css:'--c-duty',  def:'#e9d5ff', exCode:'당공1',  O:0,  K:1,L:0,Z:0, gj:false},
+  {id:'당공2',   name:'당번공가2',icon:'📋',css:'--c-duty',  def:'#e9d5ff', exCode:'당공2',  O:0,  K:2,L:0,Z:0, gj:false},
+  // ── 교육/출장 ──
+  {id:'edu',     name:'교육',    icon:'📚',css:'--c-edu',   def:'#f59e0b', exCode:'교육',   O:0,  K:0,L:1,Z:0, gj:false},
+  {id:'trip8',   name:'출장(8h)',icon:'✈️',css:'--c-trip',  def:'#fb7185', exCode:'출장(8)',O:0,  K:0,L:1,Z:0, gj:false},
+  {id:'trip4',   name:'출장(4h)',icon:'✈️',css:'--c-trip',  def:'#fb7185', exCode:'출장(4)',O:0,  K:0,L:1,Z:1, gj:false},
+  // ── 반일 ──
+  {id:'주반',    name:'주간반일', icon:'☀️',css:'--c-day',   def:'#fef08a', exCode:'주반',   O:4.5,K:0,L:0,Z:0, gj:false},
+  {id:'야반',    name:'야간반일', icon:'🌙',css:'--c-night', def:'#c4b5fd', exCode:'야반',   O:7.5,K:0,L:0,Z:0, gj:false},
+];
+// SD 빠른 조회
+const SD_MAP=Object.fromEntries(SD.map(s=>[s.id,s]));
+const PATS={
+  '당비비휴':{ids:['duty','off','off','rest']},
+  '당비휴':  {ids:['duty','off','rest']},
+  '당당비비':{ids:['duty','duty','off','off']},
+  '주주야야비비':{ids:['day','day','night','night','off','off']},
+};
+const NURSE_COLOR='#e879a0';
+
+// ═══════════════════════════════════
+// NURSE — D/E/N 3교대 + 날짜별 수동 변경
+// ═══════════════════════════════════
+const NS=[
+  {id:'D', name:'Day',    icon:'☀️', color:'#ffd166'},  // 주간
+  {id:'E', name:'Evening',icon:'🌆', color:'#fb923c'},  // 오후
+  {id:'N', name:'Night',  icon:'🌙', color:'#a78bfa'},  // 야간
+  {id:'O', name:'Off',    icon:'💤', color:'#4ade80'},  // 비번
+  {id:'A', name:'연차',   icon:'🌴', color:'#38bdf8'},
+  {id:'R', name:'휴무',   icon:'🏠', color:'#64748b'},
+  {id:'W', name:'근무',   icon:'💊', color:'#e879a0'},
+  {id:'?', name:'미정',   icon:'❓', color:'#9ca3af'},
+];
+const NS_MAP=Object.fromEntries(NS.map(s=>[s.id,s]));
+
+// D→E→N→O (4일 사이클) 자동계산
+const NURSE_AUTO=['D','E','N','O'];
+
+function nurseCalcAuto(y,m,d){
+  if(!ST.nurseBaseDate) return null;
+  const date=new Date(y,m,d); date.setHours(0,0,0,0);
+  const base=new Date(ST.nurseBaseDate+'T00:00:00');
+  const diff=Math.floor((date-base)/86400000);
+  const len=NURSE_AUTO.length;
+  return NURSE_AUTO[((diff%len)+len)%len];
+}
+function nurseGet(y,m,d){
+  const manual=(ST.nurseSchedule||{})[dkey(y,m,d)];
+  if(manual) return manual;
+  return nurseCalcAuto(y,m,d);
+}
+function nurseSet(y,m,d,id){
+  if(!ST.nurseSchedule) ST.nurseSchedule={};
+  const auto=nurseCalcAuto(y,m,d);
+  if(id===null||id===auto) delete ST.nurseSchedule[dkey(y,m,d)];
+  else ST.nurseSchedule[dkey(y,m,d)]=id;
+  saveST();
+}
+function nurseShiftObj(y,m,d){
+  const id=nurseGet(y,m,d);
+  return id ? (NS_MAP[id]||NS[7]) : null;
+}
+function saveNurseName(){
+  const val=document.getElementById('nurseNameInp').value.trim();
+  if(!val) return;
+  ST.nurseName=val; saveST();
+  document.getElementById('nurseDisplayName').textContent=val;
+  document.getElementById('nurseSheetName').textContent=val;
+  renderOtherTeamBar();
+}
+function saveNurseBaseDate(){
+  const val=document.getElementById('nurseBaseDateInp').value;
+  ST.nurseBaseDate=val; saveST();
+  renderCal('gNurse','mlNurse'); renderCal('gMy','mlMy');
+}
+function renderNurseTab(){
+  const nm=ST.nurseName||'이름 미설정';
+  const dn=document.getElementById('nurseDisplayName');
+  if(dn) dn.textContent=nm;
+  const ni=document.getElementById('nurseNameInp');
+  if(ni) ni.value=ST.nurseName||'';
+  const nb=document.getElementById('nurseBaseDateInp');
+  if(nb) nb.value=ST.nurseBaseDate||'';
+  updateNurseToggleUI();
+  // legend
+  const lg=document.getElementById('nrsLegend'); if(!lg) return;
+  lg.innerHTML='';
+  NS.forEach(s=>{
+    const el=document.createElement('div'); el.className='leg';
+    el.innerHTML=`<span class="lsq" style="background:${s.color}"></span>${s.icon}${s.name}`;
+    lg.appendChild(el);
+  });
+  renderCal('gNurse','mlNurse');
+}
+function toggleNurseOnMyCal(){
+  ST.showNurseOnMy=!ST.showNurseOnMy; saveST();
+  updateNurseToggleUI(); renderCal('gMy','mlMy');
+}
+function updateNurseToggleUI(){
+  const on=ST.showNurseOnMy!==false;
+  const btn=document.getElementById('nurseToggleBtn');
+  const thumb=document.getElementById('nurseToggleThumb');
+  if(btn) btn.style.background=on?'#e879a0':'#374151';
+  if(thumb) thumb.style.left=on?'21px':'3px';
+}
+function buildPayCell(y,m,d){
+  const date=new Date(y,m,d); date.setHours(0,0,0,0);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const isToday=date.getTime()===today.getTime();
+  const dow=date.getDay(); const hol=getHol(y,m,d);
+  const shiftId=getId(y,m,d,ST.myTeam);
+  const sh=shObj(shiftId);
+  const isDuty=shiftId==='duty';
+  const extras=(ST.payData||{}).extras||{};
+  const v=extras[dkey(y,m,d)]||{};
+  // 공동근무 유효 여부
+  const jointOn=isDuty ? v.joint!==false : v.joint===true;
+  const hasExtra=v.offDutyMin>0;
+
+  const cell=document.createElement('div');
+  cell.className='cell'+(isToday?' today':'')+(hol?' hday':'');
+
+  const dn=document.createElement('div'); dn.className='cdate';
+  if(hol) dn.className+=' hd'; else if(dow===0) dn.className+=' sun'; else if(dow===6) dn.className+=' sat';
+  dn.textContent=d; cell.appendChild(dn);
+
+  if(hol){const hl=document.createElement('div');hl.className='hname';hl.textContent=hol;cell.appendChild(hl);}
+
+  // 근무 태그
+  const st=document.createElement('div'); st.className='cshift';
+  st.textContent=sh.name; st.style.background=sh.color+'22'; st.style.color=sh.color;
+  cell.appendChild(st);
+
+  // 공동근무 뱃지
+  if(jointOn){
+    const jb=document.createElement('div');
+    jb.style.cssText='font-size:8px;color:#4d7cfe;font-weight:700;text-align:center;background:rgba(77,124,254,.15);border-radius:3px;padding:1px 3px;';
+    jb.textContent='🤝공동';
+    cell.appendChild(jb);
+  }
+  // 추가시간 뱃지
+  if(hasExtra){
+    const eb=document.createElement('div');
+    eb.style.cssText='font-size:8px;color:#ffd166;font-weight:700;text-align:center;';
+    eb.textContent=`+${v.offDutyMin}분`;
+    cell.appendChild(eb);
+  }
+  const cy=y,cm=m,cd=d;
+  cell.onclick=()=>openDay(cy,cm,cd);
+  return cell;
+}
+function buildNurseCell(y,m,d){
+  const date=new Date(y,m,d); date.setHours(0,0,0,0);
+  const today=new Date(); today.setHours(0,0,0,0);
+  const isToday=date.getTime()===today.getTime();
+  const dow=date.getDay(); const hol=getHol(y,m,d);
+  const ns=nurseShiftObj(y,m,d);
+  const cell=document.createElement('div');
+  cell.className='cell'+(isToday?' today':'')+(hol?' hday':'');
+  // date
+  const dn=document.createElement('div'); dn.className='cdate';
+  if(hol) dn.className+=' hd'; else if(dow===0) dn.className+=' sun'; else if(dow===6) dn.className+=' sat';
+  dn.textContent=d; cell.appendChild(dn);
+  if(hol){const hl=document.createElement('div');hl.className='hname';hl.textContent=hol;cell.appendChild(hl);}
+  // nurse shift tag (big, centered)
+  const tag=document.createElement('div'); tag.className='nurse-cell-tag';
+  if(ns){
+    tag.textContent=ns.icon+' '+ns.name;
+    tag.style.background=ns.color+'28'; tag.style.color=ns.color;
+  } else {
+    tag.textContent='미설정'; tag.style.color='var(--dim)'; tag.style.fontSize='8px';
+  }
+  cell.appendChild(tag);
+  const cy=y,cm=m,cd=d;
+  cell.onclick=()=>openDay(cy,cm,cd);
+  return cell;
+}
+
+// ═══════════════════════════════════
+// 4. COLORS
+// ═══════════════════════════════════
+function shColor(id){return (ST.shiftColors && ST.shiftColors[id])||(SD.find(function(s){return s.id===id;})||{}).def||'#888';}
+function shObj(id){const d=SD.find(s=>s.id===id)||SD[0];return{...d,color:shColor(id)};}
+function applyShColors(){SD.forEach(s=>document.documentElement.style.setProperty(s.css,shColor(s.id)));}
+function applyBg(c){
+  ST.bgColor=c;
+  const R=document.documentElement;
+  R.style.setProperty('--bg',c);
+  R.style.setProperty('--s1',lx(c,8));
+  R.style.setProperty('--s2',lx(c,14));
+  R.style.setProperty('--s3',lx(c,20));
+  const lm=getLum(c);
+  R.style.setProperty('--text',lm>0.4?'#1a1a2e':'#dde2f5');
+  R.style.setProperty('--dim', lm>0.4?'#6b7280':'#6b74a0');
+}
+function getLum(h){
+  const r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255;
+  return .2126*r+.7152*g+.0722*b;
+}
+function lx(h,a){
+  return '#'+[1,3,5].map(i=>pad(Math.min(255,Math.max(0,parseInt(h.slice(i,i+2),16)+a)).toString(16))).join('');
+}
+
+// ═══════════════════════════════════
+// 5. SHIFT CALC
+// ═══════════════════════════════════
+function calcId(y,m,d,t){
+  const dt=new Date(y,m,d); dt.setHours(0,0,0,0);
+  const base=ST.baseDate?new Date(ST.baseDate+'T00:00:00'):new Date();
+  const diff=Math.floor((dt-base)/86400000);
+  const ids=(PATS[ST.pattern] ? PATS[ST.pattern].ids : PATS['당비휴'].ids);
+  const len=ids.length;
+  // offset: team0=2, team1=1, team2=0 → (N-1-t)
+  const offset=(N-1-t);
+  return ids[((diff+offset)%len+len)%len];
+}
+function getId(y,m,d,t){return ST.overrides[okey(y,m,d,t)]||calcId(y,m,d,t);}
+function isOv(y,m,d,t){return !!ST.overrides[okey(y,m,d,t)];}
+
+// ═══════════════════════════════════
+// 6. HOLIDAYS (merged built-in + user)
+// ═══════════════════════════════════
+function getHol(y,m,d){
+  const k=dkey(y,m,d);
+  return (ST.holidays && ST.holidays[k]) || KR_HOLIDAYS[k] || null;
+}
+function loadHolidays(yr){
+  if(!ST.holidays) ST.holidays={};
+  const added=Object.entries(KR_HOLIDAYS).filter(([k])=>k.startsWith(String(yr)));
+  added.forEach(([k,v])=>{ ST.holidays[k]=v; });
+  saveST(); renderAll(); renderHolList();
+  alert(`${yr}년 공휴일 ${added.length}개를 불러왔습니다.`);
+}
+function addHoliday(){
+  const dv=document.getElementById('hlDate').value;
+  const nm=document.getElementById('hlName').value.trim();
+  if(!dv||!nm){alert('날짜와 이름을 입력하세요');return;}
+  const d=new Date(dv+'T00:00:00');
+  if(!ST.holidays) ST.holidays={};
+  ST.holidays[dkey(d.getFullYear(),d.getMonth(),d.getDate())]=nm;
+  saveST(); renderAll(); renderHolList();
+  document.getElementById('hlDate').value='';
+  document.getElementById('hlName').value='';
+}
+function removeHol(k){delete ST.holidays[k];saveST();renderAll();renderHolList();}
+function renderHolList(){
+  const el=document.getElementById('holList');
+  if(!el) return;
+  // Merge built-in + user holidays, sorted
+  const merged={...KR_HOLIDAYS,...(ST.holidays||{})};
+  const keys=Object.keys(merged).sort();
+  if(!keys.length){el.innerHTML='<div style="color:var(--dim);font-size:12px;padding:10px 0;text-align:center;">등록된 공휴일이 없습니다</div>';return;}
+  el.innerHTML='';
+  keys.forEach(k=>{
+    const parts=k.split('-');
+    const isUser=!!((ST.holidays && ST.holidays[k]));
+    const row=document.createElement('div');
+    row.className='hol-list-item';
+    row.innerHTML=`
+      <span>${parts[0]}년 ${parseInt(parts[1])}월 ${parseInt(parts[2])}일 — ${merged[k]}${isUser?' <span style="font-size:10px;color:var(--accent)">(직접등록)</span>':''}</span>
+      ${isUser?`<span class="hol-del" onclick="removeHol('${k}')">✕</span>`:'<span style="font-size:10px;color:var(--dim)">기본</span>'}
+    `;
+    el.appendChild(row);
+  });
+}
+
+// ═══════════════════════════════════
+// 7. RENDER
+// ═══════════════════════════════════
+function renderTeamTabs(){
+  const el=document.getElementById('teamTabs'); el.innerHTML='';
+  DORD.forEach(t=>{
+    const b=document.createElement('div');
+    b.className='ttab'+(t===ST.myTeam?' on':'');
+    b.innerHTML=`<span class="tdot"></span>${ST.teamNames[t]}`;
+    b.onclick=()=>{ST.myTeam=t;saveST();renderAll();};
+    el.appendChild(b);
+  });
+  renderOtherTeamBar();
+}
+function renderOtherTeamBar(){
+  const bar=document.getElementById('otherTeamBar');
+  if(!bar) return;
+  bar.innerHTML='';
+  const lbl=document.createElement('span');
+  lbl.className='otb-label'; lbl.textContent='같이 보기:';
+  bar.appendChild(lbl);
+  // Other team chips
+  for(let t=0;t<N;t++){
+    if(t===ST.myTeam) continue;
+    const isOn=(ST.showTeams||[]).includes(t);
+    const chip=document.createElement('div');
+    chip.className='otb-chip'+(isOn?' on':'');
+    const todayColor=shColor(calcId(new Date().getFullYear(),new Date().getMonth(),new Date().getDate(),t));
+    chip.innerHTML=`<span class="otb-dot" style="background:${todayColor}"></span>${ST.teamNames[t]}`;
+    chip.dataset.t=t;
+    chip.onclick=()=>{
+      if(!ST.showTeams) ST.showTeams=[];
+      const idx=ST.showTeams.indexOf(t);
+      if(idx>=0) ST.showTeams.splice(idx,1); else ST.showTeams.push(t);
+      chip.classList.toggle('on'); saveST(); renderCal('gMy','mlMy');
+    };
+    bar.appendChild(chip);
+  }
+}
+function renderToday(){
+  const td=new Date();td.setHours(0,0,0,0);
+  const y=td.getFullYear(),m=td.getMonth(),d=td.getDate();
+  const sh=shObj(getId(y,m,d,ST.myTeam));
+  const n=document.getElementById('todayName');
+  n.textContent=sh.icon+' '+sh.name; n.style.color=sh.color;
+  document.getElementById('todayDstr').textContent=`${y}.${pad(m+1)}.${pad(d)} (${WD[td.getDay()]})`;
+  document.getElementById('todayTstr').textContent=ST.teamNames[ST.myTeam];
+}
+function buildCell(y,m,d,mode){
+  if(mode==='nurse') return buildNurseCell(y,m,d);
+  if(mode==='pay')   return buildPayCell(y,m,d);
+  const date=new Date(y,m,d);date.setHours(0,0,0,0);
+  const today=new Date();today.setHours(0,0,0,0);
+  const isToday=date.getTime()===today.getTime();
+  const dow=date.getDay();
+  const hol=getHol(y,m,d);
+  const memo=(ST.memos && ST.memos[dkey(y,m,d)])||'';
+  const cell=document.createElement('div');
+  cell.className='cell'+(isToday?' today':'')+(hol?' hday':'');
+  // Date number
+  const dn=document.createElement('div');
+  dn.className='cdate';
+  if(hol) dn.className+=' hd';
+  else if(dow===0) dn.className+=' sun';
+  else if(dow===6) dn.className+=' sat';
+  dn.textContent=d;
+  cell.appendChild(dn);
+  // Holiday name
+  if(hol){const hl=document.createElement('div');hl.className='hname';hl.textContent=hol;cell.appendChild(hl);}
+  if(mode==='my'){
+    // ── 내 근무 태그 ──
+    const sh=shObj(getId(y,m,d,ST.myTeam));
+    const ov=isOv(y,m,d,ST.myTeam);
+    const st=document.createElement('div');
+    st.className='cshift'+(ov?' ov':'');
+    st.textContent=sh.name;
+    st.style.background=sh.color+'22';
+    st.style.color=sh.color;
+    cell.appendChild(st);
+
+    // ── 같이 보기: 다른 팀 ──
+    const visible=(ST.showTeams||[]).filter(t=>t!==ST.myTeam);
+    if(visible.length){
+      const mini=document.createElement('div'); mini.className='cell-others-mini';
+      visible.forEach(t=>{
+        const os=shObj(getId(y,m,d,t));
+        const row=document.createElement('div'); row.className='com-row';
+        row.innerHTML=`<span class="com-dot" style="background:${os.color}"></span><span class="com-name">${ST.teamNames[t]}</span><span class="com-shift" style="color:${os.color}">${os.name}</span>`;
+        mini.appendChild(row);
+      });
+      cell.appendChild(mini);
+    }
+
+    // ── 공동근무 표시: calcPay의 jointCountOn과 완전히 동일한 로직
+    const myShiftId=getId(y,m,d,ST.myTeam);
+    const payExtrasCell=(ST.payData||{}).extras||{};
+    const vCell=payExtrasCell[dkey(y,m,d)]||{};
+    const defCell=SD_MAP[myShiftId]||{gj:false};
+    const isHolCell=isHolidayDate(y,m,d);
+    // calcPay jointCountOn: isWorkDay && v.joint!==false
+    const isWorkDayCell = defCell.gj || myShiftId==='night'; // duty/day/night
+    const jointOnCell = isWorkDayCell && vCell.joint!==false;
+    // G용 autoJoint (휴일 당직/주간 → 🔴 표시로 구분)
+    const autoJointCell = defCell.gj && isHolCell && myShiftId!=='night';
+    // duty/night/day인 경우만 표시
+    if(isWorkDayCell){
+      if(jointOnCell){
+        const jb=document.createElement('div');
+        // 휴일에 당직/주간이면 빨간 테두리로 구분 (G에 반영됨)
+        const isHolG = autoJointCell;
+        jb.style.cssText=`font-size:7.5px;font-weight:700;line-height:1.4;border-radius:3px;padding:1px 3px;text-align:center;cursor:pointer;background:rgba(77,124,254,.2);color:#4d7cfe;${isHolG?'border:1px solid rgba(251,113,133,.5);':''}`;
+        jb.textContent='🤝공동';
+        jb.title=isHolG?'공동근무 ON - 휴일수당 반영 (탭하여 해제)':'공동근무 ON (탭하여 해제)';
+        (function(cy,cm,cd){jb.onclick=function(e){e.stopPropagation();quickToggleJoint(cy,cm,cd);};})(y,m,d);
+        cell.appendChild(jb);
+      } else {
+        const jb=document.createElement('div');
+        jb.style.cssText='font-size:7px;line-height:1.4;border-radius:3px;padding:1px 3px;text-align:center;background:rgba(100,116,139,.1);color:#64748b;cursor:pointer;';
+        jb.textContent='공동';
+        jb.title='공동근무 OFF (탭하여 켜기)';
+        (function(cy,cm,cd){jb.onclick=function(e){e.stopPropagation();quickToggleJoint(cy,cm,cd);};})(y,m,d);
+        cell.appendChild(jb);
+      }
+    }
+
+    // ── 간호사 근무 (토글 켜짐 + 이름 설정 시) ──
+    if(ST.showNurseOnMy!==false && ST.nurseName){
+      const ns=nurseShiftObj(y,m,d);
+      const mini=document.createElement('div'); mini.className='nurse-mini';
+      const row=document.createElement('div'); row.className='nurse-row-mini';
+      if(ns){
+        row.innerHTML=`<span class="ndot"></span><span style="color:#e879a0;font-size:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22px;">${ST.nurseName}</span><span class="nshift" style="color:${ns.color}">${ns.icon}${ns.name}</span>`;
+      } else {
+        row.innerHTML=`<span class="ndot"></span><span style="color:#e879a0;font-size:7px;">${ST.nurseName}</span><span class="nshift" style="color:var(--dim)">미설정</span>`;
+      }
+      mini.appendChild(row);
+      cell.appendChild(mini);
+    }
+
+    // ── 메모 미리보기 ──
+    if(memo){
+      const mp=document.createElement('div');mp.className='cmemo';mp.textContent=memo;cell.appendChild(mp);
+    }
+
+  } else {
+    // ── 전체팀 모드 ──
+    const rows=document.createElement('div');rows.className='all-rows';
+    for(let t=0;t<N;t++){
+      const sh=shObj(getId(y,m,d,t));
+      const mine=t===ST.myTeam;
+      const row=document.createElement('div');row.className='arow';
+      row.innerHTML=`<span class="adot" style="background:${sh.color}"></span><span class="aname" style="${mine?'font-weight:700;color:var(--text)':''}">${ST.teamNames[t]}</span><span class="ashift" style="color:${sh.color}">${sh.name}</span>`;
+      rows.appendChild(row);
+    }
+    cell.appendChild(rows);
+    if(memo){const md=document.createElement('div');md.className='mdot';md.textContent='📝';cell.appendChild(md);}
+  }
+  const cy=y,cm=m,cd=d;
+  cell.onclick=()=>openDay(cy,cm,cd);
+  return cell;
+}
+function renderCal(gid,lid){
+  const lbl=document.getElementById(lid); if(lbl) lbl.textContent=`${cY} ${MONTHS[cM]}`;
+  const grid=document.getElementById(gid); if(!grid) return;
+  grid.innerHTML='';
+  const mode=gid==='gMy'?'my':gid==='gNurse'?'nurse':gid==='gPay'?'pay':'all';
+  const fd=new Date(cY,cM,1).getDay(), dim=new Date(cY,cM+1,0).getDate();
+  for(let i=0;i<fd;i++){const e=document.createElement('div');e.className='cell empty';grid.appendChild(e);}
+  for(let d=1;d<=dim;d++) grid.appendChild(buildCell(cY,cM,d,mode));
+}
+function renderLegend(){
+  const ids=(PATS[ST.pattern] ? PATS[ST.pattern].ids : []);
+  const used=[...new Set(ids)];
+  ['leave','trip','edu','day','night'].forEach(x=>{if(!used.includes(x))used.push(x);});
+  const w=document.getElementById('legend');if(!w)return;
+  w.innerHTML='';
+  used.forEach(id=>{
+    const s=shObj(id);
+    const el=document.createElement('div');el.className='leg';
+    el.innerHTML=`<span class="lsq" style="background:${s.color}"></span>${s.name}`;
+    w.appendChild(el);
+  });
+}
+function renderAll(){
+  renderTeamTabs(); renderToday();
+  if(curTab==='my')        renderCal('gMy','mlMy');
+  else if(curTab==='all')  renderCal('gAll','mlAll');
+  else if(curTab==='nurse') renderNurseTab();
+  else if(curTab==='pay')  renderPayTab();
+  else renderHolList();
+  renderLegend();
+  renderMyPayCard();
+}
+
+// ═══════════════════════════════════
+// 8. TABS / WIDGET
+// ═══════════════════════════════════
+function switchTab(t){
+  curTab=t;
+  document.getElementById('vMy').style.display=t==='my'?'':'none';
+  document.getElementById('vAll').style.display=t==='all'?'':'none';
+  document.getElementById('vNurse').style.display=t==='nurse'?'':'none';
+  document.getElementById('vPay').style.display=t==='pay'?'':'none';
+  document.getElementById('vHol').style.display=t==='hol'?'':'none';
+  ['my','all','nurse','pay','hol'].forEach(id=>{
+    const el=document.getElementById('t-'+id); if(el) el.classList.toggle('on',id===t);
+  });
+  if(t==='my')         renderCal('gMy','mlMy');
+  else if(t==='all')   renderCal('gAll','mlAll');
+  else if(t==='nurse') renderNurseTab();
+  else if(t==='pay')   renderPayTab();
+  else                 renderHolList();
+}
+function toggleWidget(){
+  isWgt=!isWgt; ST.widget=isWgt; saveST();
+  document.body.classList.toggle('widget-mode',isWgt);
+  const wb=document.getElementById('wBtn'); if(wb) wb.classList.toggle('on',isWgt);
+}
+
+// ═══════════════════════════════════
+// 9. DAY SHEET
+// ═══════════════════════════════════
+function openDay(y,m,d){
+  activeDay={y,m,d};
+  const date=new Date(y,m,d); const hol=getHol(y,m,d);
+  const isNurseTab=curTab==='nurse';
+  const isPayTab=curTab==='pay';
+  document.getElementById('shDate').textContent=
+    `${y}년 ${m+1}월 ${d}일 (${WD[date.getDay()]})${hol?' 🎌'+hol:''}`;
+
+  // 소방팀 섹션: 간호사/수당 탭에서 열면 숨김
+  const fireSection=document.getElementById('fireSheetSection');
+  if(fireSection) fireSection.style.display=(isNurseTab||isPayTab)?'none':'';
+
+  // 수당 섹션
+  const paySheetSec=document.getElementById('paySheetSec');
+  if(paySheetSec) paySheetSec.style.display=isPayTab?'':'none';
+  if(isPayTab) openPaySheet(y,m,d);
+
+  document.getElementById('shMyLbl').textContent=`${ST.teamNames[ST.myTeam]} 근무 변경`;
+  const ots=document.getElementById('otsRows'); ots.innerHTML='';
+  if(!isNurseTab){
+    for(let t=0;t<N;t++){
+      const sh=shObj(getId(y,m,d,t));const ov=isOv(y,m,d,t);const mine=t===ST.myTeam;
+      const row=document.createElement('div');row.className='ots-row';
+      row.innerHTML=`<span style="${mine?'font-weight:700':''}">${ST.teamNames[t]}${mine?' ★':''}</span>
+        <span style="font-weight:600;color:${sh.color}">${sh.icon} ${sh.name}${ov?' (변경됨)':''}</span>`;
+      ots.appendChild(row);
+    }
+  }
+  const cur=getId(y,m,d,ST.myTeam), orig=calcId(y,m,d,ST.myTeam);
+  selId=cur;
+
+  // 그룹별 근무 선택 버튼
+  const spGroups=document.getElementById('spGroups');
+  spGroups.innerHTML='';
+  const groups=[
+    {label:'기본 근무', ids:['duty','day','night','off','rest']},
+    {label:'연가', ids:['주연','야연','당연1','당연2']},
+    {label:'특별휴가', ids:['주특','야특','당특1','당특2']},
+    {label:'병가', ids:['주병','당병1','당병2']},
+    {label:'공가', ids:['주공','당공1','당공2']},
+    {label:'교육/출장', ids:['edu','trip8','trip4']},
+    {label:'반일', ids:['주반','야반']},
+  ];
+  groups.forEach(grp=>{
+    const gEl=document.createElement('div');
+    const lEl=document.createElement('div');
+    lEl.style.cssText='font-size:10px;color:var(--dim);margin-bottom:4px;';
+    lEl.textContent=grp.label;
+    gEl.appendChild(lEl);
+    const btnRow=document.createElement('div');
+    btnRow.style.cssText='display:grid;grid-template-columns:repeat(4,1fr);gap:5px;';
+    grp.ids.forEach(sid=>{
+      const s=SD_MAP[sid]; if(!s) return;
+      const sc=shObj(sid);
+      const btn=document.createElement('div');
+      btn.className='sp-btn'+(sid===cur?' sel':'');
+      btn.dataset.sid=sid;
+      if(sid===cur){btn.style.borderColor=sc.color;btn.style.color=sc.color;}
+      btn.innerHTML=`<span class="sp-ic">${s.icon||sc.icon}</span><span class="sp-nm" style="color:${sc.color}">${s.name}</span>${sid===orig?'<span class="orig-b">기본</span>':''}`;
+      btn.onclick=()=>{
+        selId=sid;
+        spGroups.querySelectorAll('.sp-btn').forEach(b=>{
+          const bsid=b.dataset.sid;
+          const bsc=shObj(bsid);
+          const isSel=bsid===selId;
+          b.classList.toggle('sel',isSel);
+          b.style.borderColor=isSel?bsc.color:'';
+          b.style.color=isSel?bsc.color:'';
+        });
+        updateJointInSheet(y,m,d,sid);
+      };
+      btnRow.appendChild(btn);
+    });
+    gEl.appendChild(btnRow);
+    spGroups.appendChild(gEl);
+  });
+
+  // 공동근무 토글 업데이트
+  updateJointInSheet(y,m,d,cur);
+  document.getElementById('memoArea').value=(ST.memos && ST.memos[dkey(y,m,d)])||'';
+  // ── Nurse section ──
+  const nSec=document.getElementById('nurseSheetSec');
+  const nGrid=document.getElementById('nurseSpGrid');
+  const nName=document.getElementById('nurseSheetName');
+  if(ST.nurseName){
+    nSec.style.display='';
+    if(nName) nName.textContent=ST.nurseName;
+    nGrid.innerHTML='';
+    const curN=nurseGet(y,m,d);
+    const autoN=nurseCalcAuto(y,m,d);
+    const isManual=!!(ST.nurseSchedule||{})[dkey(y,m,d)];
+    // Auto badge
+    if(autoN){
+      const ab=document.createElement('div');
+      ab.style.cssText='grid-column:1/-1;font-size:10px;color:var(--dim);margin-bottom:4px;';
+      const as=NS_MAP[autoN];
+      ab.innerHTML=`자동계산: <span style="color:${((as && as.color)||'#fff')};font-weight:700">${(as&&as.icon)||''} ${(as&&as.name)||autoN}</span>${isManual?' → 수동 변경됨':''}`;
+      nGrid.appendChild(ab);
+    }
+    // Reset to auto button (only if manually overridden)
+    if(isManual){
+      const rb=document.createElement('div');
+      rb.className='nsp-btn'; rb.style.cssText='grid-column:1/3;background:rgba(239,83,80,.1);border-color:#ef5350;color:#ef5350;';
+      rb.innerHTML=`<span class="nsp-ic">↩</span><span class="nsp-nm" style="color:#ef5350">자동으로</span>`;
+      rb.onclick=()=>{
+        nurseSet(y,m,d,null);
+        openDay(y,m,d); // refresh
+        renderCal('gMy','mlMy');
+        if(curTab==='nurse') renderCal('gNurse','mlNurse');
+      };
+      nGrid.appendChild(rb);
+    }
+    // "미설정" clear button
+    const clrBtn=document.createElement('div');
+    clrBtn.className='nsp-btn'+(curN===null&&!autoN?' sel':'');
+    clrBtn.innerHTML=`<span class="nsp-ic">✕</span><span class="nsp-nm" style="color:var(--dim)">미설정</span>`;
+    clrBtn.onclick=()=>{
+      nurseSet(y,m,d,null);
+      refreshNursePicker(y,m,d,null);
+      renderCal('gMy','mlMy');
+      if(curTab==='nurse') renderCal('gNurse','mlNurse');
+    };
+    nGrid.appendChild(clrBtn);
+    NS.forEach(s=>{
+      const btn=document.createElement('div');
+      btn.className='nsp-btn'+(s.id===curN?' sel':'');
+      if(s.id===curN){btn.style.borderColor=s.color;btn.style.color=s.color;}
+      btn.innerHTML=`<span class="nsp-ic">${s.icon}</span><span class="nsp-nm" style="color:${s.color}">${s.name}</span>`;
+      btn.onclick=()=>{
+        nurseSet(y,m,d,s.id);
+        refreshNursePicker(y,m,d,s.id);
+        renderCal('gMy','mlMy');
+        if(curTab==='nurse') renderCal('gNurse','mlNurse');
+      };
+      nGrid.appendChild(btn);
+    });
+  } else {
+    nSec.style.display='none';
+  }
+  document.getElementById('dayBd').classList.add('open');
+}
+function refreshNursePicker(y,m,d,selNid){
+  const nGrid=document.getElementById('nurseSpGrid'); if(!nGrid)return;
+  nGrid.querySelectorAll('.nsp-btn').forEach((b,i)=>{
+    const nm=b.querySelector('.nsp-nm').textContent.trim();
+    const so=nm==='미설정'?null:NS.find(x=>x.name===nm);
+    const isSel=so?so.id===selNid:(selNid===null);
+    b.classList.toggle('sel',isSel);
+    b.style.borderColor=isSel?(so?so.color:'#e879a0'):'';
+    b.style.color=isSel?(so?so.color:'var(--dim)'):'';
+  });
+}
+function closeDayBd(e){if(e&&e.target!==document.getElementById('dayBd'))return;document.getElementById('dayBd').classList.remove('open');}
+function saveDay(){
+  const{y,m,d}=activeDay;
+  const ok=okey(y,m,d,ST.myTeam);
+  const prevId=calcId(y,m,d,ST.myTeam);
+  if(selId&&selId!==prevId) ST.overrides[ok]=selId;
+  else delete ST.overrides[ok];
+  const memo=document.getElementById('memoArea').value.trim();
+  if(memo) ST.memos[dkey(y,m,d)]=memo; else delete ST.memos[dkey(y,m,d)];
+
+  // 근무 변경 후 joint 정리: 디폴트값과 일치하는 수동값이면 제거
+  const newShift=selId||prevId;
+  if((ST.payData && ST.payData.extras)){
+    const k2=dkey(y,m,d);
+    const v=ST.payData.extras[k2];
+    if(v && v.joint!==undefined){
+      const defOn=isJointDefault(newShift);
+      // 수동값이 디폴트와 같으면 수동값 불필요 → 제거
+      if((v.joint===true && defOn)||(v.joint===false && !defOn)){
+        delete v.joint;
+        if(Object.keys(v).filter(x=>v[x]!==undefined).length===0)
+          delete ST.payData.extras[k2];
+      }
+    }
+  }
+
+  saveST(); document.getElementById('dayBd').classList.remove('open');
+  renderAll();
+  if(curTab==='pay') renderPayTab();
+}
+function resetDay(){
+  const{y,m,d}=activeDay; delete ST.overrides[okey(y,m,d,ST.myTeam)]; saveST(); openDay(y,m,d); renderAll();
+}
+
+// ═══════════════════════════════════
+// 10. SETTINGS
+// ═══════════════════════════════════
+function openSettings(){
+  // My team
+  const mtp=document.getElementById('myTeamPicker'); mtp.innerHTML='';
+  DORD.forEach(t=>{
+    const b=document.createElement('div');b.className='mtp-btn'+(t===ST.myTeam?' on':'');
+    b.textContent=ST.teamNames[t]; b.dataset.t=t;
+    b.onclick=()=>{ST.myTeam=t;document.querySelectorAll('.mtp-btn').forEach(x=>x.classList.toggle('on',x.dataset.t==t));};
+    mtp.appendChild(b);
+  });
+  // Team names
+  const tni=document.getElementById('teamNameInputs'); tni.innerHTML='';
+  for(let t=0;t<N;t++){
+    const row=document.createElement('div');row.className='tni-row';
+    const lbl=document.createElement('span');lbl.className='tni-lbl';lbl.textContent=`팀${t+1}`;
+    const inp=document.createElement('input');inp.type='text';inp.value=ST.teamNames[t];
+    inp.placeholder=`팀 ${t+1} 이름`;inp.dataset.t=t;
+    inp.oninput=()=>{ST.teamNames[inp.dataset.t*1]=inp.value||`${inp.dataset.t*1+1}팀`;};
+    row.appendChild(lbl);row.appendChild(inp);tni.appendChild(row);
+  }
+  document.getElementById('patSel').value=ST.pattern;
+  document.getElementById('baseDate').value=ST.baseDate;
+  // BG
+  const bgs=document.getElementById('bgSwatches'); bgs.innerHTML='';
+  BG_PRE.forEach(p=>{
+    const sw=document.createElement('div');sw.className='bsw'+(ST.bgColor===p.c?' on':'');
+    sw.style.cssText=`background:${p.c};border-color:${ST.bgColor===p.c?'var(--text)':'var(--border)'};`;
+    sw.title=p.l;
+    sw.onclick=()=>{ST.bgColor=p.c;document.getElementById('bgColor').value=p.c;applyBg(p.c);document.querySelectorAll('.bsw').forEach(s=>s.classList.toggle('on',s.title===p.l));};
+    bgs.appendChild(sw);
+  });
+  document.getElementById('bgColor').value=ST.bgColor||'#0c0e14';
+  // Shift colors
+  const sc=document.getElementById('scGrid'); sc.innerHTML='';
+  SD.forEach(s=>{
+    const row=document.createElement('div');row.className='sc-row';
+    const l=document.createElement('div');l.className='sc-l';
+    l.innerHTML=`<span style="font-size:15px">${s.icon}</span><span>${s.name}</span>`;
+    const inp=document.createElement('input');inp.type='color';inp.value=shColor(s.id);inp.dataset.id=s.id;
+    inp.oninput=()=>{if(!ST.shiftColors)ST.shiftColors={};ST.shiftColors[inp.dataset.id]=inp.value;applyShColors();};
+    row.appendChild(l);row.appendChild(inp);sc.appendChild(row);
+  });
+  document.getElementById('setsBd').classList.add('open');
+}
+function closeSetsBackdrop(e){if(e&&e.target!==document.getElementById('setsBd'))return;closeSettings();}
+function closeSettings(){
+  ST.pattern=document.getElementById('patSel').value;
+  ST.baseDate=document.getElementById('baseDate').value;
+  saveST(); document.getElementById('setsBd').classList.remove('open'); renderAll();
+}
+
+// ═══════════════════════════════════
+// 11. MONTH NAV + SWIPE
+// ═══════════════════════════════════
+function chMonth(d){
+  cM+=d;
+  if(cM>11){cM=0;cY++;}
+  if(cM<0){cM=11;cY--;}
+  renderAll();
+  if(curTab==='pay') renderPayTab();
+}
+
+// ── Swipe gesture (touch) ──
+(function(){
+  let sx=0,sy=0,sT=0;
+  const SWIPE_MIN=50, SWIPE_MAX_Y=80, SWIPE_TIME=400;
+  document.addEventListener('touchstart',e=>{
+    // Ignore if touch starts inside a bottom sheet
+    if(e.target.closest('.sheet')) return;
+    sx=e.touches[0].clientX;
+    sy=e.touches[0].clientY;
+    sT=Date.now();
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(e.target.closest('.sheet')) return;
+    const dx=e.changedTouches[0].clientX-sx;
+    const dy=e.changedTouches[0].clientY-sy;
+    const dt=Date.now()-sT;
+    if(dt>SWIPE_TIME) return;            // too slow
+    if(Math.abs(dy)>SWIPE_MAX_Y) return; // too vertical
+    if(Math.abs(dx)<SWIPE_MIN) return;   // too short
+    // Animate calendar slide
+    const grid=document.getElementById(curTab==='all'?'gAll':'gMy');
+    const dir=dx<0?1:-1; // swipe left → next month
+    if(grid){
+      grid.style.transition='transform .22s ease,opacity .22s ease';
+      grid.style.transform=`translateX(${dir*-60}px)`;
+      grid.style.opacity='0';
+      setTimeout(()=>{
+        grid.style.transition='none';
+        grid.style.transform=`translateX(${dir*60}px)`;
+        chMonth(dir);
+        // re-get grid after render
+        const ng=document.getElementById(curTab==='all'?'gAll':'gMy');
+        if(ng){
+          ng.style.transform=`translateX(${dir*60}px)`;
+          ng.style.opacity='0';
+          requestAnimationFrame(()=>{
+            ng.style.transition='transform .22s ease,opacity .22s ease';
+            ng.style.transform='translateX(0)';
+            ng.style.opacity='1';
+          });
+        }
+      },220);
+    } else {
+      chMonth(dir);
+    }
+  },{passive:true});
+})();
+
+// ═══════════════════════════════════
+// 12. DOWNLOAD HTML
+// ═══════════════════════════════════
+function downloadHTML(){
+  const html=document.documentElement.outerHTML;
+  const blob=new Blob(['<!DOCTYPE html>\n'+html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='shift-calendar.html';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1000);
+}
+
+// ═══════════════════════════════════
+// 13. iOS PWA INSTALL BANNER
+// ═══════════════════════════════════
+function checkInstallBanner(){
+  // Show if: iOS Safari, not in standalone mode, not dismissed
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone=window.navigator.standalone===true;
+  const dismissed=localStorage.getItem('install_dismissed');
+  if(isIOS && !isStandalone && !dismissed){
+    document.getElementById('installBanner').style.display='block';
+    document.querySelector('.install-banner .close-x').addEventListener('click',()=>{
+      localStorage.setItem('install_dismissed','1');
+    });
+  }
+}
+
+// ═══════════════════════════════════
+// 14. WIDGET CSS
+// ═══════════════════════════════════
+const widgetCSS=`
+body.widget-mode .cal-cell{min-height:54px;padding:3px 2px 2px;border-radius:7px;}
+body.widget-mode .cdate{font-size:10px;}
+body.widget-mode .cshift{font-size:8px;padding:1px 3px;}
+body.widget-mode .hname{display:none;}
+body.widget-mode .cmemo{display:none;}
+body.widget-mode .legend{display:none;}
+body.widget-mode .team-tabs{padding:5px 12px 0;}
+body.widget-mode .month-nav{padding:6px 12px 0;}
+body.widget-mode .cal-wrap{padding:5px 12px 0;}
+body.widget-mode .today-card{margin:8px 12px 0;padding:10px 12px;}
+body.widget-mode .tl .sname{font-size:17px;}
+body.widget-mode .mtab{font-size:11px;padding:7px 0 8px;}
+`;
+const ws=document.createElement('style');ws.textContent=widgetCSS;document.head.appendChild(ws);
+
+// ═══════════════════════════════════
+// 💰 수당 계산 시스템
+// ═══════════════════════════════════
+const UNIT_PRICES={
+  '소방령':16960,'소방경':15082,'소방위':13779,
+  '소방장':12934,'소방교':12584,'소방사':11175
+};
+// payData.extras: {'YYYY-MM-DD': {joint: true|false|undefined, addHours: number}}
+// joint: undefined=기본(당직=ON,기타=OFF) / true=수동ON / false=수동OFF
+// addHours: 추가시간(시간 단위, 날짜별)
+
+if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+
+// 날짜별 유효 근무종류 반환 (근무변경 반영)
+function getPayShiftType(y,m,d){
+  return getId(y,m,d,ST.myTeam);
+}
+
+// 날짜별 근무시간(분)
+function shiftMinutes(shiftId){
+  switch(shiftId){
+    case 'duty':  return 900; // 당번 15h
+    case 'night': return 900; // 야간 15h
+    case 'day':   return 540; // 주간 9h
+    default:      return 0;
+  }
+}
+
+// 공동근무 유효 여부
+function isJointOn(shiftId, jointVal){
+  const eligible=['duty','night','day'].includes(shiftId);
+  if(!eligible) return false;
+  if(jointVal===true) return true;
+  if(jointVal===false) return false;
+  return shiftId==='duty'; // 당직만 기본 ON
+}
+
+
+
+// ═══════════════════════════════════════════
+// 엑셀 수식 완전 구현 (2026년 2월 김종상 ✅검증)
+// ═══════════════════════════════════════════
+//
+// 야간수당 단가 (기준표 col3)
+const NIGHT_PRICES={
+  '소방령':5653,'소방경':5027,'소방위':4593,
+  '소방장':4311,'소방교':4195,'소방사':3725
+};
+// 휴일수당 단가 (기준표 col4)
+const HOLIDAY_PRICES={
+  '소방령':136331,'소방경':121237,'소방위':110763,
+  '소방장':103969,'소방교':101153,'소방사':89830
+};
+// 월별 규정일수 동적 계산 (소방공무원 기준: 평일수 - 평일공휴일수)
+// 근로자의날(5/1)은 소방공무원(국가공무원) 제외
+function getGovDays(m){
+  const y=cY;
+  const dim=new Date(y,m+1,0).getDate();
+  let weekdays=0, holWeekdays=0;
+  for(let d=1;d<=dim;d++){
+    const dow=new Date(y,m,d).getDay();
+    if(dow>0&&dow<6){ // 평일(월~금)
+      weekdays++;
+      const hol=getHol(y,m,d);
+      if(hol){
+        // 근로자의날 소방공무원 제외
+        const mmdd=`${pad(m+1)}-${pad(d)}`;
+        if(mmdd!=='05-01') holWeekdays++;
+      }
+    }
+  }
+  return weekdays-holWeekdays;
+}
+// 야간수당 지급 시간: 당번/야간 1회당 8h (22:00~06:00)
+const NIGHT_PAY_HOURS=8;
+
+if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+
+// 해당 날짜가 휴일(토/일/공휴일)인지 - 엑셀 38 플래그와 동일
+function isHolidayDate(y,m,d){
+  const dow=new Date(y,m,d).getDay();
+  if(dow===0||dow===6) return true;
+  const hol=getHol(y,m,d);
+  if(!hol) return false;
+  // 소방공무원은 근로자의 날(5/1) 공휴일 아님
+  const mmdd=`${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  if(mmdd==='05-01') return false;
+  return true;
+}
+
+// 복무조례 수동입력 초기화
+function resetGovHours(){
+  if(!ST.payData||!ST.payData.govOverride) return;
+  const govKey=`${cY}-${pad(cM+1)}-gov`;
+  delete ST.payData.govOverride[govKey];
+  saveST(); renderPayTab(); renderMyPayCard();
+}
+
+// ★ 엑셀 수식 완전 구현 (검증 완료)
+// O = AQ(추가) + 공동20분합산(h) + Σ(shiftDef.O) + (K+L)*8 - Z*4
+// Q = O - 규정일수*8 + N(기본시간)
+// G = J = 휴일(토/일/공휴일)에 당번 OR 주간만 (야간 제외) ← 엑셀 원래 공식
+// R = TRUNC(Q - 8*G)   ← 인정시간
+// S = (당+야)*8h        ← 야간수당 지급시간
+function calcPay(){
+  const pd=ST.payData||{};
+  const rank=pd.rank||'소방경';
+  const extras=pd.extras||{};
+  const dim=new Date(cY,cM+1,0).getDate();
+
+  let totalO=0;     // Σ(shiftDef.O)
+  let totalK=0;     // 휴가등일수
+  let totalL=0;     // 교육출장일수
+  let totalZ=0;     // 4시간출장 개수
+  let dutyLike=0;   // 당번+야간 (야간수당 대상)
+  let G=0;          // 공동근무 = 휴일에 당번/주간 (엑셀 원래 공식)
+  let jointCount=0; // 공동근무 ON 횟수 (G = 수당 차감, jointCount = 표시)
+  let addHours=pd.globalAddHours||0;
+
+  for(let d=1;d<=dim;d++){
+    const k=dkey(cY,cM,d);
+    const shiftId=getPayShiftType(cY,cM,d);
+    const v=extras[k]||{};
+    const isHol=isHolidayDate(cY,cM,d);
+    const def=SD_MAP[shiftId]||{O:0,K:0,L:0,Z:0,gj:false};
+
+    totalO+=def.O||0;
+    totalK+=def.K||0;
+    totalL+=def.L||0;
+    totalZ+=def.Z||0;
+
+    if(shiftId==='duty'||shiftId==='night') dutyLike++;
+
+    // ★ G (엑셀 공식): 휴일에 당직/주간 → 수당 차감용
+    // 휴일+당직/주간이면 수동OFF 무시 → 항상 G++
+    const autoJoint = def.gj && isHol && shiftId!=='night';
+    let jointOn;
+    if(autoJoint){
+      jointOn = true; // 엑셀 기준: 무조건 G++ (수동 변경 불가)
+    } else {
+      jointOn = v.joint===true ? true : false; // 평일: 수동ON만
+    }
+    if(jointOn) G++;
+
+    // ★ jointCount (20분 계산 + UI 표시용):
+    // 모든 duty/night/day 날짜에서 joint:false가 아니면 카운트
+    // → 자동ON 후 평일 당직도 전부 포함
+    const isWorkDay = def.gj || shiftId==='night'; // duty/day/night
+    const jointCountOn = isWorkDay && v.joint!==false;
+    if(jointCountOn) jointCount++;
+
+    addHours+=(v.addHours||0);
+  }
+
+  // ★ 공동근무 20분: jointCount × 20분 → 시간단위만 O에 추가
+  // 예: 10회 × 20분 = 200분 → 3h 추가 (20분 버림)
+  const jointMins = jointCount * 20;
+  const jointAddHours = Math.trunc(jointMins / 60);
+  const jointRemainMins = jointMins % 60;
+
+  const J=G;
+
+  // N: 비현업 기본시간
+  const M=pd.nonWorkDays||0;
+  const N=M>=15 ? 10 : Math.floor(M*10/15);
+
+  // 규정일수
+  const govKey=`${cY}-${pad(cM+1)}-gov`;
+  const autoGovDays=getGovDays(cM);
+  const govDays=(pd.govOverride&&pd.govOverride[govKey]!=null)
+    ? pd.govOverride[govKey]/8 : autoGovDays;
+  const isAutoGov=!(pd.govOverride&&pd.govOverride[govKey]!=null);
+  const govHours=govDays*8;
+
+  // O: 총근무시간 = AQ(추가) + 공동20분합산h + Σ(shiftO) + (K+L)*8 - Z*4
+  const O = addHours + jointAddHours + totalO + (totalK+totalL)*8 - totalZ*4;
+  // Q: 초과근무시간 = O - 규정일수*8 + N
+  const Q = O - govHours + N;
+  // R: 인정시간 = TRUNC(Q - 8*G)  ← 엑셀 원래 공식 (휴일 공동만 차감)
+  const R = Math.max(0, Math.trunc(Q - 8*G));
+  // V: 시간외수당
+  const unitPrice=UNIT_PRICES[rank]||0;
+  const V = Math.trunc(unitPrice*R/10)*10;
+
+  // S: 야간수당 지급시간 = (당번+야간)*8h
+  const S = dutyLike*NIGHT_PAY_HOURS;
+  const nightPrice=NIGHT_PRICES[rank]||0;
+  const W = Math.trunc(nightPrice*S/10)*10;
+
+  // X: 휴일수당 = TRUNC(휴일단가*J, -1)
+  const holPrice=HOLIDAY_PRICES[rank]||0;
+  const X = Math.trunc(holPrice*J/10)*10;
+
+  const U = V+W+X;
+
+  return {rank,totalO,totalK,totalL,totalZ,dutyLike,G,J,jointCount,jointMins,jointAddHours,jointRemainMins,addHours,M,N,O,Q,R,S,
+          govDays,autoGovDays,govHours,isAutoGov,
+          V,W,X,U, unitPrice,nightPrice,holPrice};
+}
+
+function renderPayTab(){
+  const el=document.getElementById('mlPay');
+  if(el) el.textContent=`${cY} ${MONTHS[cM]}`;
+  const pd=ST.payData||{};
+  const rs=document.getElementById('rankSelect');
+  if(rs) rs.value=pd.rank||'소방경';
+  const ga=document.getElementById('globalAddHoursInput');
+  if(ga&&ga!==document.activeElement) ga.value=pd.globalAddHours||0;
+  const nw=document.getElementById('nonWorkDaysInput');
+  if(nw&&nw!==document.activeElement) nw.value=pd.nonWorkDays||0;
+  const r=calcPay();
+
+  const gi=document.getElementById('govHoursInput');
+  if(gi&&gi!==document.activeElement) gi.value=r.govHours;
+  const gLabel=document.getElementById('govHoursAuto');
+  if(gLabel){
+    gLabel.textContent=r.isAutoGov?`자동 (${r.autoGovDays}일×8h)`:`수동 (자동:${r.autoGovDays*8}h)`;
+    gLabel.style.color=r.isAutoGov?'#4ade80':'#ffd166';
+  }
+
+  const pd2=document.getElementById('totalPayDisplay');
+  if(pd2) pd2.textContent=r.U.toLocaleString()+'원';
+  const td=document.getElementById('totalTimeDetail');
+  if(td) td.textContent=`O:${r.O}h  Q:${r.Q}h  R:${r.R}h  S:${r.S}h`;
+  const ui=document.getElementById('unitPriceInfo');
+  if(ui) ui.textContent=`시간외 ${r.unitPrice.toLocaleString()}원/h (${r.rank})`;
+
+  const bd=document.getElementById('payBreakdown');
+  if(bd){
+    bd.innerHTML='';
+    const mkSec=(t)=>{const d2=document.createElement('div');d2.style.cssText='font-size:9px;color:var(--dim);letter-spacing:1px;margin-top:6px;margin-bottom:2px;font-family:"DM Mono",monospace;';d2.textContent=t;return d2;};
+    const mkRow=(lbl,val,color,bold)=>{const d2=document.createElement('div');d2.style.cssText='display:flex;justify-content:space-between;font-size:12px;padding:1px 0;';const vc=color&&!bold?color:'';d2.innerHTML=`<span style="color:${bold?'var(--text)':'var(--dim)'}">${lbl}</span><span style="${bold?`font-weight:700;color:${color||'var(--text)'}`:vc?`color:${vc}`:''}">${val}</span>`;return d2;};
+    const mkDiv=()=>{const d2=document.createElement('div');d2.style.cssText='border-top:1px solid var(--border);margin:4px 0;';return d2;};
+    // O: 총근무시간
+    // ── O: 총근무시간
+    bd.appendChild(mkSec('■ O 총근무시간'));
+    bd.appendChild(mkRow('  근무시간합 (당×24h + 야×15h + 주×9h)',`+${r.totalO}h`,'#ff6b35'));
+    if((r.totalK+r.totalL+r.totalZ)>0) bd.appendChild(mkRow('  휴가/교육 (K+L)×8h',`+${(r.totalK+r.totalL)*8-r.totalZ*4}h`,'#ffd166'));
+    if(r.addHours>0) bd.appendChild(mkRow('  추가시간 (비번활동 등)',`+${r.addHours}h`));
+    if(r.jointCount>0) bd.appendChild(mkRow(
+      `  공동근무 ${r.jointCount}회×20분=${r.jointMins}분→${r.jointAddHours}h(${r.jointRemainMins}분버림)`,
+      `+${r.jointAddHours}h`,'#4d7cfe'));
+    bd.appendChild(mkRow('O 총근무시간',`${r.O}h`,null,true));
+    bd.appendChild(mkDiv());
+    // ── P·Q: 규정일수 / 초과근무시간
+    bd.appendChild(mkSec('■ P 복무조례규정일수  →  Q 초과근무시간'));
+    bd.appendChild(mkRow(`  P 복무조례 규정일수`,`${r.govDays|0}일 (×8h = ${r.govHours}h)`,'#ef5350'));
+    if(r.N>0) bd.appendChild(mkRow(`  비현업기본시간 N (${r.M}일)`,`+${r.N}h`));
+    bd.appendChild(mkRow('Q 초과근무시간  (O − P×8 + N)',`${r.Q}h`,null,true));
+    bd.appendChild(mkDiv());
+    // ── R: 인정시간 (G차감 내포)
+    bd.appendChild(mkSec('■ R 초과근무인정시간  (Q − 공동G×8h)'));
+    bd.appendChild(mkRow(`  공동근무(G) = 휴일 당직/주간`,`${r.G}회 × 8h = -${r.G*8}h`,'#ef5350',false));
+    bd.appendChild(mkRow('R 초과근무인정시간 ★',`${r.R}h`,null,true));
+    bd.appendChild(mkDiv());
+    // ── S: 야간수당지급시간
+    bd.appendChild(mkSec('■ S 야간근무수당 지급시간  ((당번+야간)×8h)'));
+    bd.appendChild(mkRow(`S 야간수당지급시간`,`${r.S}h`,'#a78bfa',false));
+    bd.appendChild(mkDiv());
+    // ── 공동근무 현황
+    if(r.jointCount>0){
+      bd.appendChild(mkSec('■ 공동근무 현황'));
+      bd.appendChild(mkRow(`  공동근무 횟수`,`${r.jointCount}회`,'#4d7cfe'));
+      bd.appendChild(mkRow(`  누적 (×20분)`,`${r.jointMins}분 → O에 +${r.jointAddHours}h 반영 (${r.jointRemainMins}분 버림)`,'#4d7cfe'));
+      bd.appendChild(mkDiv());
+    }
+    // ── 수당
+    bd.appendChild(mkSec('■ 초과근무수당'));
+    bd.appendChild(mkRow(`  시간외수당 (${r.unitPrice.toLocaleString()}원/h × ${r.R}h)`,`${r.V.toLocaleString()}원`,'#4d7cfe'));
+    bd.appendChild(mkRow(`  야간수당 (${r.nightPrice.toLocaleString()}원/h × ${r.S}h)`,`${r.W.toLocaleString()}원`,'#a78bfa'));
+    bd.appendChild(mkRow(`  휴일수당 (휴일 당직/주간 ${r.J}회)`,`${r.X.toLocaleString()}원`,'#fb7185'));
+    bd.appendChild(mkDiv());
+    bd.appendChild(mkRow('합계 수당 (U)',`${r.U.toLocaleString()}원`,'#4d7cfe',true));
+  }
+  renderPayDayList();
+  renderCal('gPay','mlPay');
+}
+
+function renderPayDayList(){
+  const el=document.getElementById('payDayList');
+  if(!el) return;
+  el.innerHTML='';
+  const extras=(ST.payData||{}).extras||{};
+  const prefix=`${cY}-${pad(cM+1)}`;
+  const keys=Object.keys(extras).filter(k=>k.startsWith(prefix)).sort();
+  if(!keys.length){
+    el.innerHTML='<div style="font-size:11px;color:var(--dim);text-align:center;padding:6px 0;">수동 등록된 항목 없음</div>';
+    return;
+  }
+  keys.forEach(k=>{
+    const v=extras[k]; const parts=k.split('-');
+    const shiftId=getPayShiftType(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
+    const sh=shObj(shiftId);
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;background:var(--s3);border-radius:8px;padding:7px 10px;font-size:11px;';
+    const jLabel=v.joint===true?'공동✅':v.joint===false?'공동❌':'';
+    const aLabel=v.addHours?`+${v.addHours}h`:'';
+    row.innerHTML=`
+      <span style="color:${sh.color}">${sh.icon} ${parseInt(parts[1])}/${parseInt(parts[2])}</span>
+      <span style="color:var(--dim)">${jLabel}${jLabel&&aLabel?' ':'' }${aLabel}</span>
+      <span style="cursor:pointer;color:#ef5350;padding:2px 6px;" onclick="removePayExtra('${k}')">✕</span>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function removePayExtra(k){
+  if(!ST.payData) return;
+  delete ST.payData.extras[k];
+  saveST(); renderPayTab();
+}
+
+function updateRank(val){
+  if(!ST.payData) ST.payData={rank:val,extras:{},globalAddHours:0};
+  ST.payData.rank=val; saveST(); renderPayTab(); renderMyPayCard();
+}
+
+function updateJointInSheet(y,m,d,shiftId){
+  const sec=document.getElementById('jointInSheet');
+  if(!sec) return;
+  const def=SD_MAP[shiftId]||{gj:false};
+  const isWorkDay = def.gj || shiftId==='night';
+  sec.style.display=isWorkDay?'':'none';
+  if(!isWorkDay) return;
+  const pd=ST.payData||{};
+  const v=(pd.extras||{})[dkey(y,m,d)]||{};
+  const on = v.joint!==false;
+  const isHol=isHolidayDate(y,m,d);
+  const autoJoint=def.gj && isHol && shiftId!=='night';
+  const badge=document.getElementById('jointSheetBadge');
+  const tog=document.getElementById('jointSheetToggle');
+  const thumb=document.getElementById('jointSheetThumb');
+  const desc=document.getElementById('jointSheetDesc');
+  if(badge){badge.textContent=on?'✅ 포함':'— 미포함'; badge.style.color=on?'#4ade80':'#64748b';}
+  if(tog) tog.style.background=on?'var(--accent)':'#374151';
+  if(thumb) thumb.style.left=on?'21px':'3px';
+  if(desc){
+    if(v.joint===false) desc.textContent='수동 해제 (탭하여 복원)';
+    else if(autoJoint)  desc.textContent='휴일 포함 (G/휴일수당 반영)';
+    else                desc.textContent='공동근무 포함 (20분 반영)';
+  }
+}
+function toggleJointInSheet(){
+  if(!activeDay) return;
+  const {y,m,d}=activeDay;
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.extras) ST.payData.extras={};
+  const k=dkey(y,m,d);
+  const v=ST.payData.extras[k]||{};
+  const shiftId=selId||getPayShiftType(y,m,d);
+  const def=SD_MAP[shiftId]||{gj:false};
+  const isWorkDay = def.gj || shiftId==='night';
+  if(!isWorkDay) return;
+  const currentOn = v.joint!==false;
+  if(currentOn){
+    v.joint=false;
+  } else {
+    delete v.joint;
+  }
+  if(Object.keys(v).filter(x=>v[x]!==undefined).length===0) delete ST.payData.extras[k];
+  else ST.payData.extras[k]=v;
+  saveST();
+  updateJointInSheet(y,m,d,shiftId);
+  renderMyPayCard();
+  renderPayTab();
+  renderCal('gMy','mlMy');
+}
+
+function quickToggleJoint(y,m,d){
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.extras) ST.payData.extras={};
+  const k=dkey(y,m,d);
+  const shiftId=getPayShiftType(y,m,d);
+  const def=SD_MAP[shiftId]||{gj:false};
+  const isWorkDay = def.gj || shiftId==='night';
+  if(!isWorkDay) return;
+  const v=ST.payData.extras[k]||{};
+  // 현재 상태: joint!==false이면 ON
+  const currentOn = v.joint!==false;
+  if(currentOn){
+    v.joint=false; // ON → OFF
+  } else {
+    delete v.joint; // OFF → ON (오버라이드 제거)
+  }
+  if(Object.keys(v).filter(x=>v[x]!==undefined).length===0) delete ST.payData.extras[k];
+  else ST.payData.extras[k]=v;
+  saveST();
+  renderCal('gMy','mlMy');
+  renderMyPayCard();
+  if(curTab==='pay') renderPayTab();
+}
+
+// ★ 공동근무 자동 ON: 해당 월 joint 수동 오버라이드 전체 제거
+//    → autoJoint(휴일+당직/주간) 기준으로 G 자동 계산
+function resetJointForMonth(){
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.extras) ST.payData.extras={};
+  const prefix=`${cY}-${pad(cM+1)}-`;
+  // 해당 월 전체 joint 오버라이드 삭제
+  Object.keys(ST.payData.extras).forEach(k=>{
+    if(!k.startsWith(prefix)) return;
+    const v=ST.payData.extras[k];
+    if(v && v.joint!==undefined){
+      delete v.joint;
+      if(Object.keys(v).filter(x=>v[x]!==undefined).length===0)
+        delete ST.payData.extras[k];
+    }
+  });
+  saveST();
+  renderAll();
+  renderPayTab();
+}
+
+// ★ 공동근무 전체 OFF: 해당 월 모든 duty/night/day 날짜에 joint:false 저장
+function clearJointForMonth(){
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.extras) ST.payData.extras={};
+  const dim=new Date(cY,cM+1,0).getDate();
+  for(let d=1;d<=dim;d++){
+    const shiftId=getPayShiftType(cY,cM,d);
+    const def=SD_MAP[shiftId]||{gj:false};
+    if(def.gj || shiftId==='night'){
+      const k=dkey(cY,cM,d);
+      if(!ST.payData.extras[k]) ST.payData.extras[k]={};
+      ST.payData.extras[k].joint=false;
+    }
+  }
+  saveST();
+  renderAll();
+  renderPayTab();
+}
+
+// ★ 수당 즉시 반영: 현재 달의 근무정보를 기반으로 수당 강제 재계산
+function applyPayNow(){
+  renderPayTab();
+  renderMyPayCard();
+  renderCal('gMy','mlMy');
+}
+
+function updateNonWorkDays(val){
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  ST.payData.nonWorkDays=parseInt(val)||0;
+  saveST(); renderPayTab(); renderMyPayCard();
+}
+
+function updateGovHoursOverride(val){
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.govOverride) ST.payData.govOverride={};
+  const govKey=`${cY}-${pad(cM+1)}-gov`;
+  const autoH=getGovDays(cM)*8;
+  const v=parseFloat(val);
+  if(isNaN(v)||v===autoH){
+    delete ST.payData.govOverride[govKey];
+  } else {
+    ST.payData.govOverride[govKey]=v;
+  }
+  saveST(); renderPayTab(); renderMyPayCard();
+}
+function updateGlobalAddHours(val){
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  ST.payData.globalAddHours=parseFloat(val)||0;
+  saveST();
+  renderPayTab();
+  renderMyPayCard();
+}
+function renderMyPayCard(){
+  const badge=document.getElementById('myPayBadge');
+  const detail=document.getElementById('myPayDetail');
+  const inp=document.getElementById('myAddHoursInput');
+  const myRankSel=document.getElementById('myRankSelect');
+  if(!badge) return;
+  const pd=ST.payData||{};
+  // 계급 선택 동기화
+  if(myRankSel && myRankSel!==document.activeElement) myRankSel.value=pd.rank||'소방경';
+  const r=calcPay();
+  badge.textContent=r.U.toLocaleString()+'원';
+  if(detail) detail.textContent=`인정${r.R}h`;
+  if(inp&&inp!==document.activeElement) inp.value=pd.globalAddHours||0;
+  const ga=document.getElementById('globalAddHoursInput');
+  if(ga&&ga!==document.activeElement) ga.value=pd.globalAddHours||0;
+  // 수당탭 rankSelect도 동기화
+  const rs=document.getElementById('rankSelect');
+  if(rs&&rs!==document.activeElement) rs.value=pd.rank||'소방경';
+}
+
+let _payDayKey=null;
+function openPaySheet(y,m,d){
+  _payDayKey=dkey(y,m,d);
+  const extras=(ST.payData||{}).extras||{};
+  const v=extras[_payDayKey]||{};
+  const shiftId=getPayShiftType(y,m,d);
+  const sh=shObj(shiftId);
+  const eligible=['duty','night','day'].includes(shiftId);
+
+  const notice=document.getElementById('paySheetNotice');
+  const autoLabel=document.getElementById('jointAutoLabel');
+  const badge=document.getElementById('jointStatusBadge');
+
+  // 공동근무 가능 여부 안내
+  if(notice){
+    if(!eligible){
+      notice.style.display='';
+      notice.textContent=`${sh.icon} ${sh.name}: 공동근무 해당 없음`;
+      notice.style.color='var(--dim)';
+    } else if(shiftId==='duty'){
+      notice.style.display='';
+      notice.textContent='🚒 당직일: 공동근무 기본 포함 (토글로 제외 가능)';
+      notice.style.color='#ffd166';
+    } else {
+      notice.style.display='';
+      notice.textContent=`${sh.icon} ${sh.name}: 공동근무 선택 가능`;
+      notice.style.color='#4ade80';
+    }
+  }
+
+  // 공동근무 토글 상태
+  const on = isJointOn(shiftId, v.joint);
+  const jt=document.getElementById('jointToggle');
+  const jth=document.getElementById('jointThumb');
+  const jtWrap=document.getElementById('jointToggleWrap');
+  if(jt){ jt.style.background=on?'var(--accent)':'#374151'; jt.style.opacity=eligible?'1':'0.4'; jt.style.pointerEvents=eligible?'auto':'none'; }
+  if(jth) jth.style.left=on?'21px':'3px';
+  if(autoLabel) autoLabel.style.display=(shiftId==='duty'&&v.joint!==false)?'':'none';
+  if(badge){ badge.style.display=eligible?'':'none'; if(eligible){ badge.textContent=on?'포함 (-8h차감)':'미포함'; badge.style.color=on?'#4ade80':'#ef5350'; } }
+
+  const od=document.getElementById('offDutyMin');
+  if(od) od.value=v.addHours||'';
+  const odUnit=document.getElementById('offDutyUnit');
+  if(odUnit) odUnit.textContent='시간';
+}
+
+function toggleJoint(){
+  if(!_payDayKey) return;
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.extras) ST.payData.extras={};
+  const parts=_payDayKey.split('-');
+  const y=parseInt(parts[0]),m=parseInt(parts[1])-1,d=parseInt(parts[2]);
+  const shiftId=getPayShiftType(y,m,d);
+  if(!['duty','night','day'].includes(shiftId)) return;
+
+  const v=ST.payData.extras[_payDayKey]||{};
+  const currentOn=isJointOn(shiftId,v.joint);
+
+  if(shiftId==='duty'){
+    // 당직: 기본ON → 토글=명시적 false/undefined
+    v.joint = currentOn ? false : undefined;
+  } else {
+    // 야간/주간: 기본OFF → 토글=명시적 true/undefined
+    v.joint = currentOn ? undefined : true;
+  }
+  if(v.joint===undefined) delete v.joint;
+  if(!v.joint && !v.addHours) delete ST.payData.extras[_payDayKey];
+  else ST.payData.extras[_payDayKey]=v;
+  saveST();
+
+  const newOn=isJointOn(shiftId,v.joint);
+  const jt=document.getElementById('jointToggle');
+  const jth=document.getElementById('jointThumb');
+  if(jt) jt.style.background=newOn?'var(--accent)':'#374151';
+  if(jth) jth.style.left=newOn?'21px':'3px';
+  const badge=document.getElementById('jointStatusBadge');
+  if(badge){ badge.textContent=newOn?'포함 (-8h차감)':'미포함'; badge.style.color=newOn?'#4ade80':'#ef5350'; }
+  const autoLabel=document.getElementById('jointAutoLabel');
+  if(autoLabel) autoLabel.style.display=(shiftId==='duty'&&v.joint!==false)?'':'none';
+  if(curTab==='pay') renderPayTab();
+  renderCal('gPay','mlPay');
+}
+
+function updateOffDuty(val){
+  if(!_payDayKey) return;
+  if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+  if(!ST.payData.extras) ST.payData.extras={};
+  const v=ST.payData.extras[_payDayKey]||{};
+  v.addHours=parseFloat(val)||0;
+  if(!v.addHours && v.joint===undefined) delete ST.payData.extras[_payDayKey];
+  else ST.payData.extras[_payDayKey]=v;
+  saveST();
+  if(curTab==='pay') renderPayTab();
+}
+
+// ═══════════════════════════════════
+// 15. INIT
+// ═══════════════════════════════════
+if(!ST.teamNames||ST.teamNames.length<N) ST.teamNames=['1팀','2팀','3팀'];
+// 근무 기준: 4/15=2팀 당직, 4/16=3팀 당직, 4/17=1팀 당직
+// offset=(N-1-t): 팀1=2, 팀2=1, 팀3=0 / base=2026-04-16
+ST.baseDate='2026-04-16';
+ST.pattern='당비휴';
+if(!ST.holidays) ST.holidays={};
+if(!ST.shiftColors) ST.shiftColors={};
+if(!ST.nurseSchedule) ST.nurseSchedule={};
+if(!ST.nurseBaseDate) ST.nurseBaseDate='';
+if(!ST.payData) ST.payData={rank:'소방경',extras:{},globalAddHours:0};
+if(ST.showNurseOnMy===undefined) ST.showNurseOnMy=true;
+if(ST.widget){isWgt=true;document.body.classList.add('widget-mode');const wb=document.getElementById('wBtn');if(wb)wb.classList.add('on');}
+applyBg(ST.bgColor||'#0c0e14');
+applyShColors();
+checkInstallBanner();
+// sync nurse toggle UI on load
+updateNurseToggleUI();
+// sync nurse display name in day sheet
+const _nsn=document.getElementById('nurseSheetName');
+if(_nsn && ST.nurseName) _nsn.textContent=ST.nurseName;
+renderAll();
+// 앱 시작 시 공유 데이터 불러오기
+loadShared();
+</script>
+<footer style="padding:40px 16px 30px;text-align:center;opacity:.45;">
+  <div style="font-size:10px;color:var(--dim);font-family:'DM Mono',monospace;line-height:1.8;">
+    SHIFT.CAL Ver 1.0<br>
+    Created by <strong style="color:var(--text);">소방장 김종상</strong><br>
+    <span style="font-size:9px;opacity:.8;">본 프로그램의 모든 권리는 개발자 김종상에게 있으며<br>무단 복제 및 상업적 이용을 금합니다.</span>
+  </div>
+</footer>
+</body>
+</html>
